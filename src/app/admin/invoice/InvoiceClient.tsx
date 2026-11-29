@@ -58,6 +58,7 @@ export default function InvoiceClient() {
   const [clientPhone, setClientPhone] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [eventDate, setEventDate] = useState('');
+  const [eventTime, setEventTime] = useState('');
   const [eventVenue, setEventVenue] = useState('');
   const [eventCity, setEventCity] = useState('');
   const [invoiceNo, setInvoiceNo] = useState(() => 'INV-' + Date.now().toString().slice(-6));
@@ -214,14 +215,23 @@ export default function InvoiceClient() {
               />
             </div>
             <div>
-              <label className="text-xs text-gray-500 font-semibold block mb-1">City</label>
+              <label className="text-xs text-gray-500 font-semibold block mb-1">Event Time</label>
               <input
-                placeholder="Delhi / Hyderabad…"
-                value={eventCity}
-                onChange={e => setEventCity(e.target.value)}
+                type="time"
+                value={eventTime}
+                onChange={e => setEventTime(e.target.value)}
                 className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-orange-400"
               />
             </div>
+          </div>
+          <div>
+            <label className="text-xs text-gray-500 font-semibold block mb-1">City</label>
+            <input
+              placeholder="Delhi / Hyderabad…"
+              value={eventCity}
+              onChange={e => setEventCity(e.target.value)}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-orange-400"
+            />
           </div>
           <div>
             <label className="text-xs text-gray-500 font-semibold block mb-1">Venue / Address</label>
@@ -373,11 +383,11 @@ export default function InvoiceClient() {
           <InvoicePrint
             invoiceNo={invoiceNo}
             invoiceDate={invoiceDate}
-            agentName={agentName}
             clientName={clientName}
             clientPhone={clientPhone}
             clientEmail={clientEmail}
             eventDate={eventDate}
+            eventTime={eventTime}
             eventVenue={eventVenue}
             eventCity={eventCity}
             items={items}
@@ -394,11 +404,11 @@ export default function InvoiceClient() {
         <InvoicePrint
           invoiceNo={invoiceNo}
           invoiceDate={invoiceDate}
-          agentName={agentName}
           clientName={clientName}
           clientPhone={clientPhone}
           clientEmail={clientEmail}
           eventDate={eventDate}
+          eventTime={eventTime}
           eventVenue={eventVenue}
           eventCity={eventCity}
           items={items}
@@ -424,11 +434,11 @@ export default function InvoiceClient() {
 type InvoicePrintProps = {
   invoiceNo: string;
   invoiceDate: string;
-  agentName: string;
   clientName: string;
   clientPhone: string;
   clientEmail: string;
   eventDate: string;
+  eventTime: string;
   eventVenue: string;
   eventCity: string;
   items: LineItem[];
@@ -439,15 +449,22 @@ type InvoicePrintProps = {
 };
 
 function InvoicePrint({
-  invoiceNo, invoiceDate, agentName,
+  invoiceNo, invoiceDate,
   clientName, clientPhone, clientEmail,
-  eventDate, eventVenue, eventCity,
+  eventDate, eventTime, eventVenue, eventCity,
   items, subtotal, advance, balance, notes
 }: InvoicePrintProps) {
   const fmtDate = (d: string) => {
     if (!d) return '—';
     const dt = new Date(d);
     return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  const fmtTime = (t: string) => {
+    if (!t) return '';
+    const [h, m] = t.split(':').map(Number);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
   };
 
   return (
@@ -468,7 +485,6 @@ function InvoicePrint({
             <div className="text-xs text-orange-200 uppercase tracking-wider font-semibold">Invoice</div>
             <div className="text-xl font-extrabold mt-1">{invoiceNo || 'INV-XXXXXX'}</div>
             <div className="text-xs text-orange-200 mt-1">Date: {fmtDate(invoiceDate)}</div>
-            {agentName && <div className="text-xs text-orange-200">Agent: {agentName}</div>}
           </div>
         </div>
       </div>
@@ -484,7 +500,11 @@ function InvoicePrint({
           </div>
           <div>
             <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Event Details</div>
-            {eventDate && <div className="text-sm text-gray-700">📅 {fmtDate(eventDate)}</div>}
+            {eventDate && (
+              <div className="text-sm text-gray-700">
+                📅 {fmtDate(eventDate)}{eventTime ? `, ${fmtTime(eventTime)}` : ''}
+              </div>
+            )}
             {eventCity && <div className="text-sm text-gray-700">📍 {eventCity}</div>}
             {eventVenue && <div className="text-sm text-gray-600 mt-0.5">{eventVenue}</div>}
           </div>
