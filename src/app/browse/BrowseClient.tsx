@@ -128,22 +128,75 @@ function CategoryRow({ service, products }: { service: typeof SERVICES[number]; 
   );
 }
 
+// ── price range filter options ───────────────────────────────────────────────
+const PRICE_RANGES = [
+  { label: 'All Prices', min: 0, max: Infinity },
+  { label: '₹1k – ₹3k', min: 1000, max: 3000 },
+  { label: '₹3k – ₹5k', min: 3000, max: 5000 },
+  { label: 'Above ₹5k', min: 5000, max: Infinity },
+];
+
+const SORT_OPTIONS = [
+  { label: 'Featured', value: 'featured' },
+  { label: 'Price: Low to High', value: 'price_asc' },
+  { label: 'Price: High to Low', value: 'price_desc' },
+  { label: 'Highest Discount', value: 'discount' },
+];
+
+const DECOR_FILTERS = [
+  { label: 'All Styles', value: 'all' },
+  { label: '🪟 Wall Decor', value: 'wall' },
+  { label: '💍 Ring Decor', value: 'ring' },
+];
+
+function getNumericPrice(p: Product, city: string): number {
+  const raw = (p.city_prices?.[city] || p.price || '0').replace(/[^\d]/g, '');
+  return parseInt(raw) || 0;
+}
+
 // ── main page ────────────────────────────────────────────────────────────────
 export default function BrowsePage() {
+  const { city } = useCity();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('all');
+  const [priceRange, setPriceRange] = useState(0); // index into PRICE_RANGES
+  const [sortBy, setSortBy] = useState('featured');
+  const [decorFilter, setDecorFilter] = useState('all');
+  const [showFilters, setShowFilters] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchProducts().then(ps => { setProducts(ps); setLoading(false); });
   }, []);
 
+  // apply price + decor filters
+  const filterProducts = (ps: Product[]) => {
+    const range = PRICE_RANGES[priceRange];
+    return ps.filter(p => {
+      const price = getNumericPrice(p, city);
+      if (price > 0 && (price < range.min || price > range.max)) return false;
+      if (decorFilter === 'wall' && !p.name.toLowerCase().includes('wall')) return false;
+      if (decorFilter === 'ring' && !p.name.toLowerCase().includes('ring')) return false;
+      return true;
+    });
+  };
+
+  // apply sort
+  const sortProducts = (ps: Product[]) => {
+    const sorted = [...ps];
+    if (sortBy === 'price_asc') sorted.sort((a, b) => getNumericPrice(a, city) - getNumericPrice(b, city));
+    else if (sortBy === 'price_desc') sorted.sort((a, b) => getNumericPrice(b, city) - getNumericPrice(a, city));
+    else if (sortBy === 'discount') sorted.sort((a, b) => (b.disc || 0) - (a.disc || 0));
+    return sorted;
+  };
+
   // group by cat (use original cat, not cats2 duplicates)
   const byCategory = (cat: string) =>
-    products.filter(p => p.cat === cat);
+    sortProducts(filterProducts(products.filter(p => p.cat === cat)));
 
-  const activeTabs = SERVICES.filter(s => byCategory(s.cat).length > 0);
+  const activeTabs = SERVICES.filter(s => products.filter(p => p.cat === s.cat).length > 0);
+  const visibleTabs = SERVICES.filter(s => byCategory(s.cat).length > 0);
 
   const scrollTabIntoView = (slug: string) => {
     const el = tabsRef.current?.querySelector(`[data-tab="${slug}"]`) as HTMLElement | null;
@@ -164,6 +217,8 @@ export default function BrowsePage() {
     }
   };
 
+  const hasActiveFilters = priceRange !== 0 || sortBy !== 'featured' || decorFilter !== 'all';
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* ── page header ── */}
@@ -171,9 +226,101 @@ export default function BrowsePage() {
         <Link href="/" className="text-orange-500 text-sm font-medium inline-flex items-center gap-1 mb-3">
           ← Home
         </Link>
-        <h1 className="text-xl font-bold text-gray-900">Browse All Services</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Decoration packages across all categories</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">Browse All Services</h1>
+            <p className="text-sm text-gray-500 mt-0.5">Decoration packages across all categories</p>
+          </div>
+          <button
+            onClick={() => setShowFilters(f => !f)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+              hasActiveFilters
+                ? 'bg-orange-500 text-white border-orange-500'
+                : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300'
+            }`}
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h18M7 12h10M11 20h2" />
+            </svg>
+            Filters{hasActiveFilters ? ' ●' : ''}
+          </button>
+        </div>
       </div>
+
+      {/* ── filter panel ── */}
+      {showFilters && (
+        <div className="bg-white border-b border-gray-100 px-4 py-3 space-y-3">
+          {/* Sort */}
+          <div>
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1.5">Sort By</p>
+            <div className="flex flex-wrap gap-1.5">
+              {SORT_OPTIONS.map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => setSortBy(opt.value)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                    sortBy === opt.value
+                      ? 'bg-orange-500 text-white border-orange-500'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Price Range */}
+          <div>
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1.5">Price Range</p>
+            <div className="flex flex-wrap gap-1.5">
+              {PRICE_RANGES.map((r, i) => (
+                <button
+                  key={i}
+                  onClick={() => setPriceRange(i)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                    priceRange === i
+                      ? 'bg-orange-500 text-white border-orange-500'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Decor Style */}
+          <div>
+            <p className="text-xs font-bold text-gray-500 uppercase mb-1.5">Decor Style</p>
+            <div className="flex flex-wrap gap-1.5">
+              {DECOR_FILTERS.map(f => (
+                <button
+                  key={f.value}
+                  onClick={() => setDecorFilter(f.value)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                    decorFilter === f.value
+                      ? 'bg-orange-500 text-white border-orange-500'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Reset */}
+          {hasActiveFilters && (
+            <button
+              onClick={() => { setPriceRange(0); setSortBy('featured'); setDecorFilter('all'); }}
+              className="text-xs text-orange-500 font-semibold hover:underline"
+            >
+              ✕ Reset all filters
+            </button>
+          )}
+        </div>
+      )}
 
       {/* ── sticky category tabs ── */}
       <div className="sticky top-0 z-30 bg-white border-b border-gray-100 shadow-sm">
@@ -230,15 +377,21 @@ export default function BrowsePage() {
           </div>
         ) : (
           <>
-            {activeTabs.map(service => (
+            {visibleTabs.map(service => (
               <div key={service.slug} id={`cat-${service.slug}`}>
                 <CategoryRow service={service} products={byCategory(service.cat)} />
               </div>
             ))}
-            {activeTabs.length === 0 && (
+            {visibleTabs.length === 0 && (
               <div className="text-center py-20 text-gray-400">
-                <span className="text-5xl">🎊</span>
-                <p className="mt-3 font-medium">Loading packages…</p>
+                <span className="text-5xl">🔍</span>
+                <p className="mt-3 font-medium">No packages match your filters</p>
+                <button
+                  onClick={() => { setPriceRange(0); setSortBy('featured'); setDecorFilter('all'); }}
+                  className="mt-3 text-sm text-orange-500 font-semibold hover:underline"
+                >
+                  Reset filters
+                </button>
               </div>
             )}
           </>
