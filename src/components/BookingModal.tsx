@@ -1,9 +1,9 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useCity } from '@/context/CityContext';
-import { CITIES } from '@/lib/config';
-import { Product, getPrice, submitLead, openWhatsApp } from '@/lib/products';
+import { CITIES, LEADS_URL } from '@/lib/config';
+import { Product, getPrice, submitLead, openWhatsApp, getStoredUtm } from '@/lib/products';
 import { trackLead } from '@/lib/tracking';
 
 interface Props { product: Product; onClose: () => void; mode?: 'book' | 'enquire'; }
@@ -42,7 +42,30 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [mounted, setMounted] = useState(false);
+  const softCapturedRef = useRef(false);
   useEffect(() => { setMounted(true); }, []);
+
+  // Soft capture — save as soon as valid phone is typed, even if form not submitted
+  const trySoftCapture = (phone: string) => {
+    if (softCapturedRef.current) return; // only once per modal open
+    const digits = phone.replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(digits)) return;
+    softCapturedRef.current = true;
+    const utms = getStoredUtm();
+    const payload = {
+      name: form.name || '(not provided)',
+      phone: digits,
+      city,
+      product: product.name,
+      price,
+      source: 'soft-capture',
+      notes: 'User typed phone but did not submit',
+      ...utms,
+    };
+    try {
+      fetch(`${LEADS_URL}?${new URLSearchParams(payload).toString()}&callback=_`, { mode: 'no-cors' });
+    } catch { /* silent */ }
+  };
 
   const city = selectedCity;
   const cityName = CITIES.find(c => c.slug === city)?.name || 'Delhi NCR';
@@ -170,6 +193,7 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
             <label className="block text-xs font-semibold text-gray-600 mb-1.5">Phone Number <span className="text-red-400">*</span></label>
             <input
               value={form.phone} onChange={e => f('phone', e.target.value)}
+              onBlur={e => trySoftCapture(e.target.value)}
               placeholder="10-digit mobile number"
               type="tel" inputMode="numeric" maxLength={13}
               className={`w-full border-2 rounded-xl px-4 py-2.5 text-sm focus:outline-none transition-colors ${errors.phone ? 'border-red-300 bg-red-50' : 'border-gray-200 focus:border-orange-400'}`}
