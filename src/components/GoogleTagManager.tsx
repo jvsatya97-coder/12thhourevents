@@ -18,7 +18,7 @@ import { initWhatsAppAutoTracking } from '@/lib/tracking';
 // but won't break the site).
 // ─────────────────────────────────────────────────────────────
 const GA4_ID = 'G-TRX3KRN14L';   // ← replace with real GA4 Measurement ID
-const ADS_ID = 'AW-XXXXXXXXXX';  // ← replace with real Google Ads ID
+const ADS_ID = 'AW-18600717171';  // Google Ads conversion tracking ID
 
 export default function GoogleTagManager() {
   const pathname = usePathname();
