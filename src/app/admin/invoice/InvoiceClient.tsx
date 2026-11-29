@@ -81,8 +81,138 @@ export default function InvoiceClient() {
   };
 
   const handlePrint = () => {
-    setShowPreview(true);
-    setTimeout(() => window.print(), 400);
+    const name = clientName.trim() || 'Client';
+    const no = invoiceNo.trim() || 'INV';
+    const fmtDate = (d: string) => {
+      if (!d) return '—';
+      return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    };
+    const fmtTime = (t: string) => {
+      if (!t) return '';
+      const [h, m] = t.split(':').map(Number);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${ampm}`;
+    };
+
+    const rows = items.filter(i => i.description || i.rate).map((item, idx) => `
+      <tr>
+        <td style="padding:10px 12px;color:#9ca3af;font-size:12px;border-bottom:1px solid #f3f4f6">${idx + 1}</td>
+        <td style="padding:10px 12px;color:#374151;border-bottom:1px solid #f3f4f6">${item.description || '—'}</td>
+        <td style="padding:10px 12px;text-align:center;color:#6b7280;border-bottom:1px solid #f3f4f6">${item.qty}</td>
+        <td style="padding:10px 12px;text-align:right;color:#6b7280;border-bottom:1px solid #f3f4f6">₹${item.rate.toLocaleString('en-IN')}</td>
+        <td style="padding:10px 12px;text-align:right;font-weight:600;color:#1f2937;border-bottom:1px solid #f3f4f6">₹${(item.qty * item.rate).toLocaleString('en-IN')}</td>
+      </tr>`).join('');
+
+    const advanceNum = parseFloat(advance) || 0;
+    const bal = subtotal - advanceNum;
+    const balColor = bal > 0 ? '#dc2626' : bal < 0 ? '#16a34a' : '#374151';
+    const balBg = bal > 0 ? '#fef2f2' : bal < 0 ? '#f0fdf4' : '#f9fafb';
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>12HE-Invoice-${name.replace(/\s+/g,'-')}-${no}</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background:#fff; color:#1f2937; }
+    @page { margin: 15mm; size: A4; }
+  </style>
+</head>
+<body>
+  <div style="max-width:720px;margin:0 auto;background:#fff;">
+    <!-- Header -->
+    <div style="background:linear-gradient(135deg,#f97316,#ef4444);padding:32px;color:#fff;border-radius:0 0 0 0;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;">🎉 12th Hour Events</div>
+          <div style="font-size:13px;margin-top:4px;color:rgba(255,255,255,0.8);">Premium Party Decoration Experts</div>
+          <div style="font-size:11px;margin-top:10px;color:rgba(255,255,255,0.7);line-height:1.8;">
+            📞 +91 80735 52837<br>
+            📧 12thhourevents@gmail.com<br>
+            🌐 12thhourevents.in
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.7);font-weight:600;">Invoice</div>
+          <div style="font-size:20px;font-weight:800;margin-top:4px;">${no}</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.7);margin-top:4px;">Date: ${fmtDate(invoiceDate)}</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:32px;">
+      <!-- Client + Event -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px;">
+        <div>
+          <div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Bill To</div>
+          <div style="font-size:15px;font-weight:700;color:#1f2937;">${clientName || '—'}</div>
+          ${clientPhone ? `<div style="font-size:13px;color:#4b5563;margin-top:3px;">📞 ${clientPhone}</div>` : ''}
+          ${clientEmail ? `<div style="font-size:13px;color:#4b5563;">📧 ${clientEmail}</div>` : ''}
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Event Details</div>
+          ${eventDate ? `<div style="font-size:13px;color:#374151;">📅 ${fmtDate(eventDate)}${eventTime ? `, ${fmtTime(eventTime)}` : ''}</div>` : ''}
+          ${eventCity ? `<div style="font-size:13px;color:#374151;margin-top:2px;">📍 ${eventCity}</div>` : ''}
+          ${eventVenue ? `<div style="font-size:12px;color:#6b7280;margin-top:2px;">${eventVenue}</div>` : ''}
+        </div>
+      </div>
+
+      <!-- Items table -->
+      <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
+        <thead>
+          <tr style="background:#fff7ed;">
+            <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:0.5px;">#</th>
+            <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:0.5px;">Description</th>
+            <th style="text-align:center;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:0.5px;">Qty</th>
+            <th style="text-align:right;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:0.5px;">Rate</th>
+            <th style="text-align:right;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:0.5px;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>${rows || '<tr><td colspan="5" style="text-align:center;padding:16px;color:#9ca3af;font-size:13px;">No items</td></tr>'}</tbody>
+      </table>
+
+      <!-- Totals -->
+      <div style="display:flex;justify-content:flex-end;margin-bottom:24px;">
+        <div style="width:260px;">
+          <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;border-bottom:1px solid #f3f4f6;">
+            <span style="color:#6b7280;">Subtotal</span>
+            <span style="font-weight:600;color:#374151;">₹${subtotal.toLocaleString('en-IN')}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">
+            <span style="color:#6b7280;">Advance Paid</span>
+            <span style="font-weight:600;color:#16a34a;">− ₹${advanceNum.toLocaleString('en-IN')}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:10px 12px;font-size:15px;font-weight:800;background:${balBg};border-radius:10px;margin-top:4px;">
+            <span style="color:${balColor};">Balance Due</span>
+            <span style="color:${balColor};">₹${Math.abs(bal).toLocaleString('en-IN')}${bal < 0 ? ' (Extra)' : ''}</span>
+          </div>
+        </div>
+      </div>
+
+      ${notes ? `
+      <div style="background:#eff6ff;border-radius:10px;padding:16px;margin-bottom:24px;">
+        <div style="font-size:10px;font-weight:700;color:#1d4ed8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Notes</div>
+        <div style="font-size:13px;color:#1e40af;white-space:pre-wrap;">${notes}</div>
+      </div>` : ''}
+
+      <!-- Footer -->
+      <div style="border-top:1px solid #f3f4f6;padding-top:16px;text-align:center;">
+        <div style="font-size:12px;color:#9ca3af;">Thank you for choosing 12th Hour Events!</div>
+        <div style="font-size:11px;color:#d1d5db;margin-top:4px;">For support: WhatsApp +91 80735 52837 · 12thhourevents@gmail.com</div>
+        <div style="display:inline-block;background:#fff7ed;color:#ea580c;font-size:11px;font-weight:600;padding:6px 14px;border-radius:999px;margin-top:10px;">🎉 12thhourevents.in</div>
+      </div>
+    </div>
+  </div>
+  <script>window.onload = function(){ document.title = "12HE-Invoice-${name.replace(/\s+/g,'-')}-${no}"; window.print(); };</script>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank');
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+    }
   };
 
   // ── PIN screen ─────────────────────────────────────────────────
