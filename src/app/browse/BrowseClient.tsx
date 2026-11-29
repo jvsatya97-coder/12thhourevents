@@ -195,8 +195,8 @@ export default function BrowsePage() {
   const byCategory = (cat: string) =>
     sortProducts(filterProducts(products.filter(p => p.cat === cat)));
 
-  const activeTabs = SERVICES.filter(s => products.filter(p => p.cat === s.cat).length > 0);
-  const visibleTabs = SERVICES.filter(s => byCategory(s.cat).length > 0);
+  const activeTabs = SERVICES.filter(s => s.cat !== 'addons' && products.filter(p => p.cat === s.cat).length > 0);
+  const visibleTabs = SERVICES.filter(s => s.cat !== 'addons' && byCategory(s.cat).length > 0);
 
   const scrollTabIntoView = (slug: string) => {
     const el = tabsRef.current?.querySelector(`[data-tab="${slug}"]`) as HTMLElement | null;
