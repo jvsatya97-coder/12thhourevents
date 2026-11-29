@@ -39,9 +39,9 @@ export default function GoogleTagManager() {
 
   return (
     <>
-      {/* Load Google tag (gtag.js) */}
+      {/* Load Google tag — use Ads ID as primary so Google detects it */}
       <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`}
+        src={`https://www.googletagmanager.com/gtag/js?id=${ADS_ID}`}
         strategy="afterInteractive"
       />
       <Script id="gtag-init" strategy="afterInteractive">
@@ -50,11 +50,11 @@ export default function GoogleTagManager() {
           function gtag(){dataLayer.push(arguments);}
           window.gtag = gtag;
           gtag('js', new Date());
+          gtag('config', '${ADS_ID}');
           gtag('config', '${GA4_ID}', {
             page_path: window.location.pathname,
             send_page_view: true,
           });
-          gtag('config', '${ADS_ID}');
         `}
       </Script>
     </>
