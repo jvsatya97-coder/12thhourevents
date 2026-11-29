@@ -1,10 +1,23 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Product, fetchProducts, getPrice, sortProductsFeatured } from '@/lib/products';
 import { useCity } from '@/context/CityContext';
 import ProductCard from './ProductCard';
 
 type SortKey = 'featured' | 'price_asc' | 'price_desc' | 'discount' | 'name_asc';
+
+const PRICE_RANGES = [
+  { label: 'All Prices', min: 0, max: Infinity },
+  { label: '₹1k – ₹3k', min: 1000, max: 3000 },
+  { label: '₹3k – ₹5k', min: 3000, max: 5000 },
+  { label: 'Above ₹5k', min: 5000, max: Infinity },
+];
+
+const DECOR_FILTERS = [
+  { label: 'All Styles', value: 'all' },
+  { label: '🪟 Wall Decor', value: 'wall' },
+  { label: '💍 Ring Decor', value: 'ring' },
+];
 
 interface Props { cat?: string; limit?: number; title?: string; showFilters?: boolean; initialProducts?: Product[]; alwaysShowSort?: boolean; }
 
@@ -41,9 +54,9 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
   const [loading, setLoading] = useState(!initialProducts || initialProducts.length === 0);
   const [activeSub, setActiveSub] = useState<string>('All');
   const [activeSort, setActiveSort] = useState<SortKey>('featured');
+  const [priceRange, setPriceRange] = useState(0);
+  const [decorFilter, setDecorFilter] = useState('all');
   const [subs, setSubs] = useState<string[]>([]);
-  const [showSortMenu, setShowSortMenu] = useState(false);
-  const sortRef = useRef<HTMLDivElement>(null);
 
   // Load products — use server-prefetched data if available, else fetch client-side
   useEffect(() => {
@@ -76,19 +89,20 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
   // Re-apply filter + sort when controls change
   useEffect(() => {
     if (!baseProducts.length) return;
+    const range = PRICE_RANGES[priceRange];
     let filtered = activeSub === 'All' ? baseProducts : baseProducts.filter(p => p.sub === activeSub);
+    filtered = filtered.filter(p => {
+      const raw = (p.city_prices?.[city] || p.price || '0').replace(/[^\d]/g, '');
+      const price = parseInt(raw) || 0;
+      if (price > 0 && (price < range.min || price > range.max)) return false;
+      if (decorFilter === 'wall' && !p.name.toLowerCase().includes('wall')) return false;
+      if (decorFilter === 'ring' && !p.name.toLowerCase().includes('ring')) return false;
+      return true;
+    });
     filtered = sortProducts(filtered, activeSort, city, cat);
     setProducts(limit ? filtered.slice(0, limit) : filtered);
-  }, [activeSub, activeSort, baseProducts, city, limit]);
+  }, [activeSub, activeSort, priceRange, decorFilter, baseProducts, city, limit]);
 
-  // Close sort menu on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (sortRef.current && !sortRef.current.contains(e.target as Node)) setShowSortMenu(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
 
   const SORT_LABELS: Record<SortKey, string> = {
     featured:   '⭐ Featured',
@@ -132,90 +146,77 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
     <div>
       {title && <h2 className="section-title mb-2">{title}</h2>}
 
-      {(showFilters || alwaysShowSort) && (
-        <div className="mb-5">
-          {/* Filter bar */}
-          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-2xl px-3 py-2">
-            {/* Sub chips — scrollable */}
-            {subs.length > 1 && (
-              <div className="flex gap-1.5 overflow-x-auto flex-1" style={{ scrollbarWidth: 'none' }}>
-                {subs.map(sub => (
-                  <button
-                    key={sub}
-                    onClick={() => setActiveSub(sub)}
-                    className={`flex-none px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                      activeSub === sub
-                        ? 'bg-orange-500 text-white shadow-sm'
-                        : 'bg-white border border-gray-200 text-gray-600 hover:border-orange-300 hover:text-orange-600'
-                    }`}
-                  >
-                    {sub}
+      {(showFilters || alwaysShowSort) && (() => {
+        const hasActive = activeSub !== 'All' || activeSort !== 'featured' || priceRange !== 0 || decorFilter !== 'all';
+        return (
+          <div className="mb-5 bg-white border border-gray-200 rounded-2xl p-3 space-y-3">
+            {/* Sort By */}
+            <div>
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wide mb-1.5">Sort By</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(SORT_LABELS) as SortKey[]).filter(k => k !== 'name_asc').map(key => (
+                  <button key={key} onClick={() => setActiveSort(key)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${activeSort === key ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600'}`}>
+                    {SORT_LABELS[key].replace(/^[^\s]+\s/, '')}
                   </button>
                 ))}
               </div>
-            )}
+            </div>
 
-            {subs.length <= 1 && (
-              <span className="text-xs text-gray-400 flex-1">{products.length} packages</span>
-            )}
+            {/* Price Range */}
+            <div>
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wide mb-1.5">Price Range</p>
+              <div className="flex flex-wrap gap-1.5">
+                {PRICE_RANGES.map((r, i) => (
+                  <button key={i} onClick={() => setPriceRange(i)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${priceRange === i ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600'}`}>
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            {/* Divider */}
-            {subs.length > 1 && <div className="w-px h-5 bg-gray-300 flex-none" />}
+            {/* Decor Style */}
+            <div>
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wide mb-1.5">Decor Style</p>
+              <div className="flex flex-wrap gap-1.5">
+                {DECOR_FILTERS.map(f => (
+                  <button key={f.value} onClick={() => setDecorFilter(f.value)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${decorFilter === f.value ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600'}`}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            {/* Sort dropdown */}
-            <div className="relative flex-none" ref={sortRef}>
-              <button
-                onClick={() => setShowSortMenu(v => !v)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition whitespace-nowrap ${
-                  activeSort !== 'featured'
-                    ? 'bg-orange-500 border-orange-500 text-white'
-                    : 'bg-white border-gray-200 text-gray-700 hover:border-orange-300 hover:text-orange-600'
-                }`}
-              >
-                <span>⇅ Sort</span>
-                {activeSort !== 'featured' && <span className="text-[9px] opacity-80">{SORT_LABELS[activeSort].split(' ').slice(1).join(' ')}</span>}
-                <span className="text-[9px] opacity-60">{showSortMenu ? '▲' : '▼'}</span>
-              </button>
-              {showSortMenu && (
-                <div className="absolute right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-gray-100 z-30 min-w-[190px] overflow-hidden">
-                  {(Object.keys(SORT_LABELS) as SortKey[]).map(key => (
-                    <button
-                      key={key}
-                      onClick={() => { setActiveSort(key); setShowSortMenu(false); }}
-                      className={`w-full text-left px-4 py-2.5 text-sm transition ${
-                        activeSort === key
-                          ? 'bg-orange-50 text-orange-600 font-semibold'
-                          : 'text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      {SORT_LABELS[key]}
+            {/* Sub-category chips (if exist) */}
+            {subs.length > 1 && (
+              <div>
+                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wide mb-1.5">Style</p>
+                <div className="flex gap-1.5 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+                  {subs.map(sub => (
+                    <button key={sub} onClick={() => setActiveSub(sub)}
+                      className={`flex-none px-3 py-1 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap ${activeSub === sub ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600'}`}>
+                      {sub}
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Footer row */}
+            <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+              <span className="text-xs text-gray-400">{products.length} packages</span>
+              {hasActive && (
+                <button onClick={() => { setActiveSort('featured'); setPriceRange(0); setDecorFilter('all'); setActiveSub('All'); }}
+                  className="text-xs text-orange-500 font-semibold hover:underline">
+                  ✕ Reset filters
+                </button>
               )}
             </div>
           </div>
-
-          {/* Active filter tags */}
-          {(activeSub !== 'All' || activeSort !== 'featured') && (
-            <div className="flex items-center gap-2 mt-2 flex-wrap">
-              {activeSub !== 'All' && (
-                <span className="inline-flex items-center gap-1 text-xs bg-orange-100 text-orange-700 rounded-full px-2.5 py-0.5 font-medium">
-                  {activeSub}
-                  <button onClick={() => setActiveSub('All')} className="ml-0.5 hover:text-orange-900">×</button>
-                </span>
-              )}
-              {activeSort !== 'featured' && (
-                <span className="inline-flex items-center gap-1 text-xs bg-orange-100 text-orange-700 rounded-full px-2.5 py-0.5 font-medium">
-                  {SORT_LABELS[activeSort]}
-                  <button onClick={() => setActiveSort('featured')} className="ml-0.5 hover:text-orange-900">×</button>
-                </span>
-              )}
-              {subs.length > 1 && <span className="text-xs text-gray-400">{products.length} packages</span>}
-            </div>
-          )}
-        </div>
-      )}
+        );
+      })()}
 
       <div className="product-grid">
         {products.map(p => <ProductCard key={p.id} p={p} />)}
