@@ -27,6 +27,7 @@ function saveAgents(a: string[]) {
 const STATUS_META: Record<string, { label: string; rowBg: string; rowText: string; badge: string; badgeText: string }> = {
   initiations: { label: 'Initiations',          rowBg: '#fff9db', rowText: '#7a5c00', badge: '#f59e0b', badgeText: '#fff' },
   followups:   { label: 'Follow Ups',            rowBg: '#e0f0ff', rowText: '#004080', badge: '#2563eb', badgeText: '#fff' },
+  booked:      { label: 'Booked',                rowBg: '#d1fae5', rowText: '#065f46', badge: '#059669', badgeText: '#fff' },
   cancelled:   { label: 'Cancelled',             rowBg: '#ffe4e4', rowText: '#7f0000', badge: '#dc2626', badgeText: '#fff' },
 };
 
@@ -90,6 +91,11 @@ type Lead = {
   // extra CRM fields stored in crmNotes as JSON prefix
   passTo?: string;
   cancelReason?: string;
+  // Booking financial fields
+  amount?: string;
+  vendorAmount?: string;
+  profit?: string;
+  advance?: string;
 };
 
 function leadId(row: number) { return String(100000 + row); }
@@ -224,13 +230,18 @@ function CustomProductModal({ onAdd, onClose }: {
 }
 
 // ── Booking Modal ─────────────────────────────────────────────────────────────
-function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
+function BookingModal({ lead, onClose, onBooked }: {
+  lead: Lead;
+  onClose: () => void;
+  onBooked?: (totalAmount: number, vendorAmount: number, profit: number, advance: number) => void;
+}) {
   const [items, setItems] = useState<BookingItem[]>([]);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [discount, setDiscount] = useState('');
   const [advance, setAdvance] = useState('');
-  const [step, setStep] = useState<'build' | 'invoice'>('build');
+  const [step, setStep] = useState<'build' | 'confirm' | 'booked'>('build');
+  const [booking, setBooking] = useState(false);
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [invoiceNo] = useState('INV-' + Date.now().toString().slice(-6));
 
@@ -308,7 +319,19 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
     return parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
-  const handlePrintInvoice = () => {
+  const handleConfirmBook = async () => {
+    setBooking(true);
+    // 1. Print invoice
+    printInvoiceHtml();
+    // 2. Update lead: status → booked + amounts
+    if (onBooked) {
+      onBooked(total, vendorTotal, profit, advanceNum);
+    }
+    setStep('booked');
+    setBooking(false);
+  };
+
+  const printInvoiceHtml = () => {
     const rows = items.map((item, idx) => `
       <tr>
         <td style="padding:10px 12px;color:#9ca3af;font-size:12px;border-bottom:1px solid #f3f4f6">${idx + 1}</td>
@@ -396,7 +419,6 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
     </body></html>`;
     const win = window.open('', '_blank');
     if (win) { win.document.write(html); win.document.close(); }
-    setStep('invoice');
   };
 
   const TIME_SLOTS_BOOKING = ['6:00 AM','7:00 AM','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM','8:00 PM','9:00 PM','10:00 PM'];
@@ -415,8 +437,8 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
               <p className="text-xs text-gray-400">{editLead.phone} · {editLead.city} · {editLead.date || 'Date TBD'}</p>
             </div>
             <div className="flex items-center gap-2">
-              {step === 'invoice' && (
-                <span className="text-xs bg-green-600 text-white px-3 py-1 rounded-full font-bold">✅ Invoice Generated</span>
+              {step === 'booked' && (
+                <span className="text-xs bg-green-600 text-white px-3 py-1 rounded-full font-bold animate-pulse">✅ BOOKED!</span>
               )}
               <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-lg">✕</button>
             </div>
@@ -670,10 +692,56 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
                   </div>
                 </div>
 
-                <button onClick={handlePrintInvoice} disabled={items.length === 0}
-                  className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold py-3 rounded-2xl transition text-sm flex items-center justify-center gap-2">
-                  🎉 Book & Generate Invoice
-                </button>
+                {step === 'build' && (
+                  <button onClick={() => { if (items.length > 0) setStep('confirm'); }}
+                    disabled={items.length === 0}
+                    className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold py-3 rounded-2xl transition text-sm flex items-center justify-center gap-2">
+                    📋 Review & Book
+                  </button>
+                )}
+
+                {step === 'confirm' && (
+                  <div className="space-y-2">
+                    <div className="bg-green-50 border-2 border-green-300 rounded-xl p-3 text-center space-y-1">
+                      <p className="text-sm font-bold text-green-800">✅ Confirm Booking</p>
+                      <p className="text-xs text-green-700">This will mark lead as <b>Booked</b> and generate invoice</p>
+                      <div className="flex justify-center gap-6 mt-2 text-xs font-bold">
+                        <span className="text-gray-700">Total: <span className="text-green-700">{formatINR(total)}</span></span>
+                        <span className="text-gray-700">Profit: <span className="text-purple-700">{formatINR(profit)}</span></span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={() => setStep('build')}
+                        className="flex-1 border-2 border-gray-200 text-gray-600 font-bold py-2.5 rounded-xl transition text-sm hover:bg-gray-50">
+                        ← Edit
+                      </button>
+                      <button onClick={handleConfirmBook} disabled={booking}
+                        className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl transition text-sm flex items-center justify-center gap-2">
+                        {booking ? '⏳ Booking…' : '🎉 Confirm & Generate Invoice'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {step === 'booked' && (
+                  <div className="space-y-2">
+                    <div className="bg-green-100 border-2 border-green-400 rounded-xl p-4 text-center">
+                      <p className="text-2xl mb-1">🎉</p>
+                      <p className="font-bold text-green-800 text-sm">Booking Confirmed!</p>
+                      <p className="text-xs text-green-700 mt-1">Lead moved to <b>Booked</b> · Invoice sent to new tab</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={printInvoiceHtml}
+                        className="flex-1 border-2 border-orange-200 text-orange-600 font-bold py-2.5 rounded-xl hover:bg-orange-50 text-sm">
+                        🖨️ Reprint Invoice
+                      </button>
+                      <button onClick={onClose}
+                        className="flex-1 bg-gray-800 hover:bg-gray-900 text-white font-bold py-2.5 rounded-xl text-sm">
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -1082,6 +1150,10 @@ function LeadsCRM() {
               className="px-3 py-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 transition font-medium">
               👥 Team
             </button>
+            <a href="/admin/closure"
+              className="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 transition font-bold">
+              📊 Closure
+            </a>
             <a href="/admin/dashboard"
               className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 transition font-bold">
               📈 Dashboard
@@ -1124,6 +1196,7 @@ function LeadsCRM() {
                 <option value="all">— All Statuses —</option>
                 <option value="initiations">Initiations</option>
                 <option value="followups">Follow Ups</option>
+                <option value="booked">✅ Booked</option>
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>
@@ -1345,6 +1418,7 @@ function LeadsCRM() {
                           >
                             <option value="initiations">Initiations</option>
                             <option value="followups">Follow Ups</option>
+                            <option value="booked">✅ Booked</option>
                             <option value="cancelled">Cancelled</option>
                           </select>
 
@@ -1476,7 +1550,33 @@ function LeadsCRM() {
 
       {/* Booking / Quotation modal */}
       {bookingLead && (
-        <BookingModal lead={bookingLead} onClose={() => setBookingLead(null)} />
+        <BookingModal
+          lead={bookingLead}
+          onClose={() => { setBookingLead(null); loadLeads(true); }}
+          onBooked={async (totalAmount, vendorAmount, profit, advance) => {
+            const l = bookingLead;
+            // Update status to booked
+            await updateLeadInSheet(LEADS_URL, l.row, 'status', 'booked');
+            // Store financial data as crmNotes JSON prefix
+            const bookingData = JSON.stringify({
+              booked: true,
+              amount: totalAmount,
+              vendorAmount,
+              profit,
+              advance,
+              bookedAt: new Date().toISOString(),
+            });
+            await updateLeadInSheet(LEADS_URL, l.row, 'amount', String(totalAmount));
+            await updateLeadInSheet(LEADS_URL, l.row, 'vendorAmount', String(vendorAmount));
+            await updateLeadInSheet(LEADS_URL, l.row, 'profit', String(profit));
+            await updateLeadInSheet(LEADS_URL, l.row, 'advance', String(advance));
+            // Update local state immediately
+            setLeads(prev => prev.map(lead => lead.row === l.row
+              ? { ...lead, status: 'booked', crmNotes: bookingData }
+              : lead
+            ));
+          }}
+        />
       )}
     </div>
   );
