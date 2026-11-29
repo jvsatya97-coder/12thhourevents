@@ -6,7 +6,7 @@ import ProductCard from './ProductCard';
 
 type SortKey = 'featured' | 'price_asc' | 'price_desc' | 'discount' | 'name_asc';
 
-interface Props { cat?: string; limit?: number; title?: string; showFilters?: boolean; initialProducts?: Product[]; }
+interface Props { cat?: string; limit?: number; title?: string; showFilters?: boolean; initialProducts?: Product[]; alwaysShowSort?: boolean; }
 
 function sortProducts(products: Product[], sort: SortKey, city: string, cat?: string): Product[] {
   const copy = [...products];
@@ -34,7 +34,7 @@ function sortProducts(products: Product[], sort: SortKey, city: string, cat?: st
   return copy;
 }
 
-export default function ProductGrid({ cat, limit, title, showFilters = false, initialProducts }: Props) {
+export default function ProductGrid({ cat, limit, title, showFilters = false, initialProducts, alwaysShowSort = false }: Props) {
   const { city } = useCity();
   const [baseProducts, setBaseProducts] = useState<Product[]>([]); // sorted by featured, all subs
   const [products, setProducts] = useState<Product[]>([]);
@@ -132,20 +132,20 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
     <div>
       {title && <h2 className="section-title mb-2">{title}</h2>}
 
-      {showFilters && (
+      {(showFilters || alwaysShowSort) && (
         <div className="mb-5">
-          {/* Sub-category chips + sort button row */}
-          <div className="flex items-center gap-2 mb-0">
-            {/* Sub chips — scrollable (only if more than just "All") */}
+          {/* Filter bar */}
+          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-2xl px-3 py-2">
+            {/* Sub chips — scrollable */}
             {subs.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto flex-1 pb-1" style={{ scrollbarWidth: 'none' }}>
+              <div className="flex gap-1.5 overflow-x-auto flex-1" style={{ scrollbarWidth: 'none' }}>
                 {subs.map(sub => (
                   <button
                     key={sub}
                     onClick={() => setActiveSub(sub)}
-                    className={`flex-none px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                    className={`flex-none px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                       activeSub === sub
-                        ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm'
+                        ? 'bg-orange-500 text-white shadow-sm'
                         : 'bg-white border border-gray-200 text-gray-600 hover:border-orange-300 hover:text-orange-600'
                     }`}
                   >
@@ -155,17 +155,29 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
               </div>
             )}
 
-            {/* Sort dropdown — always visible when showFilters=true */}
-            <div className={`relative flex-none ${subs.length <= 1 ? 'ml-auto' : ''}`} ref={sortRef}>
+            {subs.length <= 1 && (
+              <span className="text-xs text-gray-400 flex-1">{products.length} packages</span>
+            )}
+
+            {/* Divider */}
+            {subs.length > 1 && <div className="w-px h-5 bg-gray-300 flex-none" />}
+
+            {/* Sort dropdown */}
+            <div className="relative flex-none" ref={sortRef}>
               <button
                 onClick={() => setShowSortMenu(v => !v)}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold border transition whitespace-nowrap bg-orange-500 border-orange-500 text-white hover:bg-orange-600 shadow-sm"
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition whitespace-nowrap ${
+                  activeSort !== 'featured'
+                    ? 'bg-orange-500 border-orange-500 text-white'
+                    : 'bg-white border-gray-200 text-gray-700 hover:border-orange-300 hover:text-orange-600'
+                }`}
               >
                 <span>⇅ Sort</span>
-                <span className="text-[10px]">{showSortMenu ? '▲' : '▼'}</span>
+                {activeSort !== 'featured' && <span className="text-[9px] opacity-80">{SORT_LABELS[activeSort].split(' ').slice(1).join(' ')}</span>}
+                <span className="text-[9px] opacity-60">{showSortMenu ? '▲' : '▼'}</span>
               </button>
               {showSortMenu && (
-                <div className="absolute right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-gray-100 z-30 min-w-[180px] overflow-hidden">
+                <div className="absolute right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-gray-100 z-30 min-w-[190px] overflow-hidden">
                   {(Object.keys(SORT_LABELS) as SortKey[]).map(key => (
                     <button
                       key={key}
@@ -184,23 +196,22 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
             </div>
           </div>
 
-          {/* Active filter summary */}
+          {/* Active filter tags */}
           {(activeSub !== 'All' || activeSort !== 'featured') && (
             <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <span className="text-xs text-gray-400">Showing:</span>
               {activeSub !== 'All' && (
                 <span className="inline-flex items-center gap-1 text-xs bg-orange-100 text-orange-700 rounded-full px-2.5 py-0.5 font-medium">
                   {activeSub}
-                  <button onClick={() => setActiveSub('All')} className="ml-0.5 text-orange-400 hover:text-orange-700">×</button>
+                  <button onClick={() => setActiveSub('All')} className="ml-0.5 hover:text-orange-900">×</button>
                 </span>
               )}
               {activeSort !== 'featured' && (
                 <span className="inline-flex items-center gap-1 text-xs bg-orange-100 text-orange-700 rounded-full px-2.5 py-0.5 font-medium">
                   {SORT_LABELS[activeSort]}
-                  <button onClick={() => setActiveSort('featured')} className="ml-0.5 text-orange-400 hover:text-orange-700">×</button>
+                  <button onClick={() => setActiveSort('featured')} className="ml-0.5 hover:text-orange-900">×</button>
                 </span>
               )}
-              <span className="text-xs text-gray-400">{products.length} packages</span>
+              {subs.length > 1 && <span className="text-xs text-gray-400">{products.length} packages</span>}
             </div>
           )}
         </div>

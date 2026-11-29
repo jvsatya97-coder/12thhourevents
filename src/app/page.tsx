@@ -215,7 +215,7 @@ export default function Home() {
               <EventCountdown />
             </div>
           </ScrollReveal>
-          <ProductGrid limit={8} />
+          <ProductGrid limit={8} showFilters={true} />
           <div className="text-center mt-8 flex flex-col sm:flex-row gap-3 justify-center">
             <Link href="/birthday-decoration" className="btn-pink px-8 py-3">Explore All Packages →</Link>
             <Link href="/browse" className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-2xl border-2 border-orange-400 text-orange-600 font-semibold hover:bg-orange-50 transition-colors">
@@ -232,7 +232,7 @@ export default function Home() {
             <h2 className="section-title">Pinterest <span className="grad-text">Edition</span></h2>
             <p className="section-sub">Trending décor styles straight from Pinterest, recreated for your event</p>
           </ScrollReveal>
-          <ProductGrid cat="pinterest" limit={8} />
+          <ProductGrid cat="pinterest" limit={8} showFilters={true} />
           <div className="text-center mt-8">
             <Link href="/pinterest-edition" className="btn-pink px-8 py-3">Explore Pinterest Edition →</Link>
           </div>
@@ -246,7 +246,7 @@ export default function Home() {
             <h2 className="section-title">Theme <span className="grad-text">Decorations</span></h2>
             <p className="section-sub">Unicorn, Superhero, Barbie & 40+ more themes</p>
           </ScrollReveal>
-          <ProductGrid cat="theme" limit={8} />
+          <ProductGrid cat="theme" limit={8} showFilters={true} />
           <div className="text-center mt-8">
             <Link href="/theme-decoration" className="btn-pink px-8 py-3">Explore All Themes →</Link>
           </div>
