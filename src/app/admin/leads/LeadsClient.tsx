@@ -20,7 +20,6 @@ function saveAgents(a: string[]) {
 }
 
 // ── Status config ─────────────────────────────────────────────────────────────
-// Row background (solid, fully visible) + badge text colour
 const STATUS_META: Record<string, { label: string; rowBg: string; rowText: string; badge: string; badgeText: string }> = {
   initiations: { label: 'Initiations',          rowBg: '#fff9db', rowText: '#7a5c00', badge: '#f59e0b', badgeText: '#fff' },
   followups:   { label: 'Follow Ups',            rowBg: '#e0f0ff', rowText: '#004080', badge: '#2563eb', badgeText: '#fff' },
@@ -40,6 +39,28 @@ function sMeta(s: string) {
   return STATUS_META[(s || 'initiations').toLowerCase().replace(/[^a-z]/g, '')] || STATUS_META['initiations'];
 }
 
+// ── Source helpers ────────────────────────────────────────────────────────────
+type SourceType = 'google' | 'whatsapp' | 'soft-capture' | 'direct' | 'social' | 'other';
+
+function parseSource(source: string): SourceType {
+  const s = (source || '').toLowerCase();
+  if (s === 'soft-capture') return 'soft-capture';
+  if (s.includes('google') || s.includes('cpc') || s.includes('gclid')) return 'google';
+  if (s.includes('whatsapp') || s === 'enquiry') return 'whatsapp';
+  if (s.includes('social') || s.includes('instagram') || s.includes('facebook') || s.includes('meta')) return 'social';
+  if (s === 'website' || s === 'direct') return 'direct';
+  return 'other';
+}
+
+const SOURCE_META: Record<SourceType, { label: string; badge: string; text: string; emoji: string }> = {
+  'google':       { label: 'Google Ads', badge: '#dbeafe', text: '#1d4ed8', emoji: '🔍' },
+  'whatsapp':     { label: 'WhatsApp',   badge: '#d1fae5', text: '#065f46', emoji: '💬' },
+  'soft-capture': { label: 'Soft Capture (typed phone)', badge: '#fef3c7', text: '#92400e', emoji: '👆' },
+  'direct':       { label: 'Direct / Website', badge: '#fee2e2', text: '#991b1b', emoji: '🌐' },
+  'social':       { label: 'Social Media', badge: '#fce7f3', text: '#9d174d', emoji: '📱' },
+  'other':        { label: 'Other', badge: '#f3f4f6', text: '#374151', emoji: '📌' },
+};
+
 // ── Lead type ─────────────────────────────────────────────────────────────────
 type Lead = {
   row: number;
@@ -57,6 +78,11 @@ type Lead = {
   assignee: string;
   crmNotes: string;
   followup: string;
+  // UTM fields (from Google Ads)
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_term?: string;
   // extra CRM fields stored in crmNotes as JSON prefix
   passTo?: string;
   cancelReason?: string;
@@ -150,6 +176,25 @@ function CancelModal({ onSelect, onClose }: { onSelect: (r: string) => void; onC
   );
 }
 
+// ── Source Badge ──────────────────────────────────────────────────────────────
+function SourceBadge({ source, utmCampaign }: { source: string; utmCampaign?: string }) {
+  const srcType = parseSource(source);
+  const meta = SOURCE_META[srcType];
+  return (
+    <div>
+      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
+        style={{ background: meta.badge, color: meta.text }}>
+        {meta.emoji} {meta.label}
+      </span>
+      {utmCampaign && (
+        <p className="text-[9px] mt-0.5 font-mono text-blue-600 truncate max-w-[130px]" title={utmCampaign}>
+          📢 {utmCampaign}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // ── Main CRM ──────────────────────────────────────────────────────────────────
 function LeadsCRM() {
   const [leads, setLeads]           = useState<Lead[]>([]);
@@ -166,6 +211,7 @@ function LeadsCRM() {
   // Filters
   const [filterStatus,     setFilterStatus]     = useState('all');
   const [filterAgent,      setFilterAgent]       = useState('all');
+  const [filterSource,     setFilterSource]      = useState<'all' | SourceType>('all');
   const [filterFollowFrom, setFilterFollowFrom] = useState('');
   const [filterFollowTo,   setFilterFollowTo]   = useState('');
   const [searchMobile,     setSearchMobile]     = useState('');
@@ -229,11 +275,19 @@ function LeadsCRM() {
   // Normalise status key for comparison
   const normStatus = (s: string) => (s || 'initiations').toLowerCase().replace(/[^a-z]/g, '');
 
+  // Source-level counts for the filter bar
+  const sourceCounts: Record<string, number> = { all: leads.length };
+  leads.forEach(l => {
+    const src = parseSource(l.source);
+    sourceCounts[src] = (sourceCounts[src] || 0) + 1;
+  });
+
   // Filtered + sorted leads
   const filtered = leads.filter(l => {
     const st = normStatus(l.status);
     if (filterStatus !== 'all' && st !== filterStatus) return false;
     if (filterAgent !== 'all' && (l.assignee || '') !== filterAgent) return false;
+    if (filterSource !== 'all' && parseSource(l.source) !== filterSource) return false;
     if (searchMobile && !l.phone.replace(/\D/g, '').includes(searchMobile.replace(/\D/g, ''))) return false;
     // Follow-up date filter
     if (filterFollowFrom || filterFollowTo) {
@@ -245,7 +299,8 @@ function LeadsCRM() {
     if (tableSearch) {
       const q = tableSearch.toLowerCase();
       return l.name?.toLowerCase().includes(q) || l.phone?.includes(q) ||
-        l.product?.toLowerCase().includes(q) || l.city?.toLowerCase().includes(q);
+        l.product?.toLowerCase().includes(q) || l.city?.toLowerCase().includes(q) ||
+        l.utm_campaign?.toLowerCase().includes(q);
     }
     return true;
   }).sort((a, b) => {
@@ -256,6 +311,10 @@ function LeadsCRM() {
 
   const paged = filtered.slice(0, pageSize);
   const newCount = newRowIds.size;
+
+  // Soft-capture stats
+  const softCaptureTotal = leads.filter(l => parseSource(l.source) === 'soft-capture').length;
+  const googleTotal = leads.filter(l => parseSource(l.source) === 'google').length;
 
   if (page === 'team') return (
     <TeamSettings agents={agents}
@@ -298,10 +357,15 @@ function LeadsCRM() {
         </div>
       </div>
 
-      {/* Page title bar */}
+      {/* Page title bar with quick stats */}
       <div className="bg-white border-b border-gray-200 px-4 py-2">
-        <div className="max-w-screen-2xl mx-auto">
+        <div className="max-w-screen-2xl mx-auto flex items-center justify-between flex-wrap gap-2">
           <h1 className="font-bold text-gray-700 text-sm uppercase tracking-wide">📋 Leads</h1>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="font-semibold text-gray-600">Total: <span className="text-gray-900">{leads.length}</span></span>
+            <span className="font-semibold text-blue-600">🔍 Google: {googleTotal}</span>
+            <span className="font-semibold text-amber-700">👆 Soft: {softCaptureTotal}</span>
+          </div>
         </div>
       </div>
 
@@ -316,21 +380,36 @@ function LeadsCRM() {
               <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</label>
               <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-orange-400 bg-white">
-                <option value="all">— Select Status —</option>
+                <option value="all">— All Statuses —</option>
                 <option value="initiations">Initiations</option>
                 <option value="followups">Follow Ups</option>
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>
 
+            {/* Source filter */}
+            <div className="flex flex-col gap-1 min-w-[200px]">
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Lead Source</label>
+              <select value={filterSource} onChange={e => setFilterSource(e.target.value as 'all' | SourceType)}
+                className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-orange-400 bg-white">
+                <option value="all">— All Sources ({leads.length})</option>
+                <option value="google">🔍 Google Ads ({sourceCounts['google'] || 0})</option>
+                <option value="whatsapp">💬 WhatsApp ({sourceCounts['whatsapp'] || 0})</option>
+                <option value="soft-capture">👆 Soft Capture ({sourceCounts['soft-capture'] || 0})</option>
+                <option value="direct">🌐 Direct / Website ({sourceCounts['direct'] || 0})</option>
+                <option value="social">📱 Social ({sourceCounts['social'] || 0})</option>
+                <option value="other">📌 Other ({sourceCounts['other'] || 0})</option>
+              </select>
+            </div>
+
             {/* Follow-up date range */}
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Follow-Up Start Date</label>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Follow-Up From</label>
               <input type="date" value={filterFollowFrom} onChange={e => setFilterFollowFrom(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400" />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Follow-Up End Date</label>
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Follow-Up To</label>
               <input type="date" value={filterFollowTo} onChange={e => setFilterFollowTo(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400" />
             </div>
@@ -340,22 +419,22 @@ function LeadsCRM() {
               <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Agent</label>
               <select value={filterAgent} onChange={e => setFilterAgent(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-orange-400 bg-white">
-                <option value="all">— Select Agent —</option>
+                <option value="all">— All Agents —</option>
                 {agents.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
             </div>
 
             {/* Search by mobile */}
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Search By Mobile</label>
-              <input type="tel" placeholder="Enter mobile…" value={searchMobile}
+              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Mobile</label>
+              <input type="tel" placeholder="Search mobile…" value={searchMobile}
                 onChange={e => setSearchMobile(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400 w-44" />
+                className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400 w-40" />
             </div>
 
             {/* Clear */}
-            {(filterStatus !== 'all' || filterAgent !== 'all' || filterFollowFrom || filterFollowTo || searchMobile) && (
-              <button onClick={() => { setFilterStatus('all'); setFilterAgent('all'); setFilterFollowFrom(''); setFilterFollowTo(''); setSearchMobile(''); }}
+            {(filterStatus !== 'all' || filterAgent !== 'all' || filterSource !== 'all' || filterFollowFrom || filterFollowTo || searchMobile) && (
+              <button onClick={() => { setFilterStatus('all'); setFilterAgent('all'); setFilterSource('all'); setFilterFollowFrom(''); setFilterFollowTo(''); setSearchMobile(''); }}
                 className="text-xs text-red-500 border border-red-200 px-3 py-2 rounded-lg hover:bg-red-50 transition mt-auto font-medium">
                 ✕ Clear Filters
               </button>
@@ -363,14 +442,25 @@ function LeadsCRM() {
           </div>
         </div>
 
+        {/* Soft-capture notice (when visible) */}
+        {filterSource === 'soft-capture' && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2">
+            <span className="text-lg">👆</span>
+            <div>
+              <p className="text-sm font-bold text-amber-800">Soft Capture Leads</p>
+              <p className="text-xs text-amber-700 mt-0.5">
+                These customers typed a valid phone number in the booking form but didn't submit. They showed intent — call or WhatsApp them directly to convert.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Table card */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           {/* Table toolbar */}
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap bg-gray-50">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-gray-700">
-                Show
-              </span>
+              <span className="text-sm font-bold text-gray-700">Show</span>
               <select value={pageSize} onChange={e => setPageSize(Number(e.target.value))}
                 className="border border-gray-200 rounded-lg px-2 py-1 text-sm outline-none focus:border-orange-400 bg-white">
                 {[10, 25, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
@@ -381,8 +471,8 @@ function LeadsCRM() {
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-500">Search:</span>
               <input value={tableSearch} onChange={e => setTableSearch(e.target.value)}
-                placeholder="Name, city, product…"
-                className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-orange-400 w-44" />
+                placeholder="Name, city, product, campaign…"
+                className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-orange-400 w-52" />
             </div>
           </div>
 
@@ -413,6 +503,7 @@ function LeadsCRM() {
                     <th className="px-3 py-3 text-left whitespace-nowrap">Creation Date</th>
                     <th className="px-3 py-3 text-left whitespace-nowrap">Party Date</th>
                     <th className="px-3 py-3 text-left whitespace-nowrap">Location</th>
+                    <th className="px-3 py-3 text-left whitespace-nowrap">Source</th>
                     <th className="px-3 py-3 text-left whitespace-nowrap">C Message</th>
                     <th className="px-3 py-3 text-left whitespace-nowrap">Status</th>
                     <th className="px-3 py-3 text-left whitespace-nowrap">Follow Up</th>
@@ -427,6 +518,8 @@ function LeadsCRM() {
                     const meta = sMeta(st);
                     const mapLink = mapsUrl(lead.venue, lead.city);
                     const saving = savingRow === lead.row;
+                    const srcType = parseSource(lead.source);
+                    const isSoftCapture = srcType === 'soft-capture';
 
                     return (
                       <tr key={lead.row}
@@ -456,6 +549,11 @@ function LeadsCRM() {
                         <td className="px-3 py-3 min-w-[140px]">
                           <p className="font-bold text-sm">{lead.name || '—'}</p>
                           <a href={`tel:${lead.phone}`} className="text-xs font-mono opacity-80 hover:opacity-100 underline">{lead.phone}</a>
+                          {isSoftCapture && (
+                            <p className="text-[9px] mt-0.5 font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded-full inline-block">
+                              👆 didn't submit form
+                            </p>
+                          )}
                         </td>
 
                         {/* Creation Date */}
@@ -481,6 +579,11 @@ function LeadsCRM() {
                           {lead.venue && lead.city && (
                             <p className="text-[10px] opacity-60 truncate max-w-[110px] mt-0.5">{lead.venue}</p>
                           )}
+                        </td>
+
+                        {/* Source */}
+                        <td className="px-3 py-3 min-w-[150px]">
+                          <SourceBadge source={lead.source} utmCampaign={lead.utm_campaign} />
                         </td>
 
                         {/* C Message */}
@@ -526,9 +629,6 @@ function LeadsCRM() {
                           <input type="date" value={lead.followup || ''}
                             onChange={e => updateLead(lead, 'followup', e.target.value)}
                             className="text-xs border-0 rounded-lg px-2 py-1.5 outline-none focus:ring-2 focus:ring-orange-400 bg-white/70 w-full font-medium" />
-                          {lead.source && (
-                            <p className="text-[10px] mt-1 opacity-60">Source: <span className="font-semibold">{lead.source}</span></p>
-                          )}
                         </td>
 
                         {/* Comments */}
@@ -560,12 +660,18 @@ function LeadsCRM() {
                               <option value="">Pass to…</option>
                               {agents.map(a => <option key={a} value={a}>{a}</option>)}
                             </select>
-                            {/* WhatsApp */}
-                            <a href={`https://wa.me/91${lead.phone.replace(/\D/g, '').slice(-10)}?text=Hi ${lead.name}, this is regarding your decoration enquiry.`}
-                              target="_blank" rel="noopener noreferrer"
-                              className="flex items-center justify-center gap-1 w-full text-xs font-bold bg-green-600 hover:bg-green-700 text-white py-1.5 rounded-lg transition">
-                              💬 WhatsApp
-                            </a>
+                            {/* Call + WhatsApp row */}
+                            <div className="flex gap-1">
+                              <a href={`tel:+91${lead.phone.replace(/\D/g, '').slice(-10)}`}
+                                className="flex items-center justify-center gap-1 flex-1 text-xs font-bold bg-gray-700 hover:bg-gray-800 text-white py-1.5 rounded-lg transition">
+                                📞 Call
+                              </a>
+                              <a href={`https://wa.me/91${lead.phone.replace(/\D/g, '').slice(-10)}?text=Hi ${encodeURIComponent(lead.name || '')}, this is regarding your decoration enquiry.`}
+                                target="_blank" rel="noopener noreferrer"
+                                className="flex items-center justify-center gap-1 flex-1 text-xs font-bold bg-green-600 hover:bg-green-700 text-white py-1.5 rounded-lg transition">
+                                💬 WA
+                              </a>
+                            </div>
                             {/* View */}
                             <button onClick={() => setSelected(lead)}
                               className="w-full text-xs font-semibold border border-black/10 bg-white/70 hover:bg-white py-1.5 rounded-lg transition">
@@ -626,6 +732,9 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose }:
   const st = (lead.status || 'initiations').toLowerCase().replace(/[^a-z]/g, '');
   const meta = sMeta(st);
   const mapLink = mapsUrl(lead.venue, lead.city);
+  const srcType = parseSource(lead.source);
+  const srcMeta = SOURCE_META[srcType];
+  const isSoftCapture = srcType === 'soft-capture';
 
   return (
     <div className="fixed inset-0 z-[9999] flex" onClick={onClose}>
@@ -649,8 +758,38 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose }:
           {/* Customer */}
           <div className="rounded-xl p-4 border" style={{ background: meta.rowBg, borderColor: meta.badge + '30' }}>
             <p className="text-xs font-semibold uppercase tracking-wide mb-1 opacity-60">Customer</p>
-            <p className="font-bold text-gray-800 text-lg">{lead.name}</p>
+            <p className="font-bold text-gray-800 text-lg">{lead.name || '(name not provided)'}</p>
             <a href={`tel:${lead.phone}`} className="font-mono text-sm text-blue-600 hover:underline">{lead.phone}</a>
+            {isSoftCapture && (
+              <div className="mt-2 bg-amber-100 border border-amber-200 rounded-lg px-3 py-2">
+                <p className="text-xs font-bold text-amber-800">👆 Soft Capture Lead</p>
+                <p className="text-xs text-amber-700 mt-0.5">This customer typed their phone number but did not complete the booking form. High intent — reach out directly.</p>
+              </div>
+            )}
+          </div>
+
+          {/* Source & UTM */}
+          <div className="bg-gray-50 rounded-xl p-3 border border-gray-100">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase mb-2">Lead Source</p>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xs font-bold px-2 py-1 rounded-full"
+                style={{ background: srcMeta.badge, color: srcMeta.text }}>
+                {srcMeta.emoji} {srcMeta.label}
+              </span>
+              {lead.source && lead.source !== srcMeta.label && (
+                <span className="text-xs text-gray-500 font-mono">{lead.source}</span>
+              )}
+            </div>
+            {/* UTM details — only show if any exist */}
+            {(lead.utm_campaign || lead.utm_medium || lead.utm_source || lead.utm_term) && (
+              <div className="bg-blue-50 rounded-lg p-2 space-y-1 mt-1">
+                <p className="text-[10px] font-bold text-blue-700 mb-1">📡 Google Ads Attribution</p>
+                {lead.utm_campaign && <p className="text-[10px] font-mono text-blue-800">Campaign: <span className="font-bold">{lead.utm_campaign}</span></p>}
+                {lead.utm_medium && <p className="text-[10px] font-mono text-blue-700">Medium: {lead.utm_medium}</p>}
+                {lead.utm_source && <p className="text-[10px] font-mono text-blue-700">Source: {lead.utm_source}</p>}
+                {lead.utm_term && <p className="text-[10px] font-mono text-blue-700">Keyword: {lead.utm_term}</p>}
+              </div>
+            )}
           </div>
 
           {/* Event info grid */}
@@ -659,7 +798,7 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose }:
               ['Package', lead.product],
               ['Event Date', lead.date],
               ['Time Slot', lead.timeslot],
-              ['Source', lead.source],
+              ['City', lead.city],
             ].map(([label, val]) => (
               <div key={label} className="bg-gray-50 rounded-xl p-3">
                 <p className="text-[10px] font-semibold text-gray-400 uppercase mb-1">{label}</p>
@@ -740,12 +879,18 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose }:
               className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-orange-400 resize-none" />
           </div>
 
-          {/* WhatsApp */}
-          <a href={`https://wa.me/91${lead.phone.replace(/\D/g, '').slice(-10)}?text=Hi ${lead.name}, this is regarding your decoration enquiry.`}
-            target="_blank" rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-2xl transition text-sm">
-            💬 Open WhatsApp
-          </a>
+          {/* Call + WhatsApp CTAs */}
+          <div className="grid grid-cols-2 gap-3">
+            <a href={`tel:+91${lead.phone.replace(/\D/g, '').slice(-10)}`}
+              className="flex items-center justify-center gap-2 w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-3.5 rounded-2xl transition text-sm">
+              📞 Call Now
+            </a>
+            <a href={`https://wa.me/91${lead.phone.replace(/\D/g, '').slice(-10)}?text=Hi ${encodeURIComponent(lead.name || '')}, this is regarding your decoration enquiry.`}
+              target="_blank" rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-2xl transition text-sm">
+              💬 WhatsApp
+            </a>
+          </div>
         </div>
       </div>
     </div>
