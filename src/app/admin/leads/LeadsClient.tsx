@@ -2,6 +2,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { LEADS_URL } from '@/lib/config';
 
+const CITIES = ['Delhi','Mumbai','Bangalore','Hyderabad','Pune','Chennai','Kolkata','Noida','Gurgaon','Faridabad','Ghaziabad','Thane','Lucknow','Ahmedabad'];
+const TIME_SLOTS = ['9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM','8:00 PM','9:00 PM','10:00 PM'];
+
 const ADMIN_PIN = '12he2024';
 
 function cleanTs(ts: string) {
@@ -129,6 +132,188 @@ function updateLeadInSheet(url: string, row: number, field: string, value: strin
   });
 }
 
+// ── Create lead JSONP ─────────────────────────────────────────────────────────
+function createLeadInSheet(url: string, payload: Record<string, string>): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const cb = '_createLead_' + Date.now();
+    (window as any)[cb] = () => { delete (window as any)[cb]; document.head.removeChild(script); resolve(); };
+    const script = document.createElement('script');
+    const qs = new URLSearchParams({ ...payload, action: 'createLead', callback: cb }).toString();
+    script.src = `${url}?${qs}`;
+    script.onerror = () => { delete (window as any)[cb]; resolve(); };
+    document.head.appendChild(script);
+  });
+}
+
+// ── Create Lead Modal ─────────────────────────────────────────────────────────
+function CreateLeadModal({ agents, onClose, onCreated }: {
+  agents: string[];
+  onClose: () => void;
+  onCreated: () => void;
+}) {
+  const [form, setForm] = useState({
+    name: '', phone: '', product: '', city: '', date: '', timeslot: '',
+    venue: '', notes: '', source: 'whatsapp', assignee: '',
+    amount: '', vendorAmount: '',
+  });
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+
+  const f = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
+
+  const handleSave = async () => {
+    if (!form.name.trim()) { setErr('Name is required'); return; }
+    if (!form.phone.trim()) { setErr('Phone is required'); return; }
+    setSaving(true);
+    setErr('');
+    await createLeadInSheet(LEADS_URL, {
+      name: form.name,
+      phone: form.phone.replace(/\D/g, '').slice(-10),
+      product: form.product,
+      city: form.city,
+      date: form.date,
+      timeslot: form.timeslot,
+      venue: form.venue,
+      notes: form.notes,
+      source: form.source,
+      assignee: form.assignee,
+      status: 'initiations',
+      amount: form.amount,
+      vendorAmount: form.vendorAmount,
+    });
+    setSaving(false);
+    onCreated();
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="relative bg-white rounded-t-3xl sm:rounded-2xl w-full sm:max-w-lg shadow-2xl max-h-[92vh] overflow-y-auto"
+        onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div className="sticky top-0 bg-white rounded-t-2xl px-5 py-4 border-b border-gray-100 flex items-center justify-between z-10">
+          <div>
+            <h2 className="font-bold text-gray-800 text-lg">➕ Create New Lead</h2>
+            <p className="text-xs text-gray-400">Add a lead manually to CRM</p>
+          </div>
+          <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-lg">✕</button>
+        </div>
+
+        <div className="px-5 py-4 space-y-3.5 pb-8">
+          {err && <div className="bg-red-50 text-red-600 text-sm font-semibold px-4 py-2 rounded-xl border border-red-100">{err}</div>}
+
+          {/* Customer */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="col-span-2">
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Customer Name <span className="text-red-400">*</span></label>
+              <input value={form.name} onChange={e => f('name', e.target.value)} placeholder="Full name"
+                className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-400" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Phone <span className="text-red-400">*</span></label>
+              <input value={form.phone} onChange={e => f('phone', e.target.value)} placeholder="10-digit mobile"
+                type="tel" className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-400" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">City</label>
+              <select value={form.city} onChange={e => f('city', e.target.value)}
+                className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-400 bg-white">
+                <option value="">Select city</option>
+                {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {/* Package + Date */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Package / Product</label>
+            <input value={form.product} onChange={e => f('product', e.target.value)} placeholder="e.g. Birthday Decoration"
+              className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-400" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Event Date</label>
+              <input type="date" value={form.date} onChange={e => f('date', e.target.value)}
+                className="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-400" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Time Slot</label>
+              <select value={form.timeslot} onChange={e => f('timeslot', e.target.value)}
+                className="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-400 bg-white">
+                <option value="">Pick time</option>
+                {TIME_SLOTS.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {/* Venue */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Venue / Area</label>
+            <input value={form.venue} onChange={e => f('venue', e.target.value)} placeholder="e.g. Sector 18, Noida"
+              className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-400" />
+          </div>
+
+          {/* Amount fields */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">💰 Total Amount (₹)</label>
+              <input type="number" value={form.amount} onChange={e => f('amount', e.target.value)} placeholder="e.g. 3500"
+                className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-400" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">🏭 Vendor Amount (₹)</label>
+              <input type="number" value={form.vendorAmount} onChange={e => f('vendorAmount', e.target.value)} placeholder="e.g. 2000"
+                className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-400" />
+            </div>
+          </div>
+          {form.amount && form.vendorAmount && (
+            <div className="bg-green-50 border border-green-100 rounded-xl px-4 py-2 text-sm font-bold text-green-700">
+              💚 Profit: ₹{(Number(form.amount) - Number(form.vendorAmount)).toLocaleString('en-IN')}
+            </div>
+          )}
+
+          {/* Source + Assign */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Lead Source</label>
+              <select value={form.source} onChange={e => f('source', e.target.value)}
+                className="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-400 bg-white">
+                <option value="whatsapp">💬 WhatsApp</option>
+                <option value="google">🔍 Google Ads</option>
+                <option value="direct">🌐 Direct / Walk-in</option>
+                <option value="social">📱 Social Media</option>
+                <option value="referral">🤝 Referral</option>
+                <option value="other">📌 Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Assign To</label>
+              <select value={form.assignee} onChange={e => f('assignee', e.target.value)}
+                className="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-orange-400 bg-white">
+                <option value="">— Agent —</option>
+                {agents.map(a => <option key={a} value={a}>{a}</option>)}
+              </select>
+            </div>
+          </div>
+
+          {/* Notes */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Customer Notes</label>
+            <textarea value={form.notes} onChange={e => f('notes', e.target.value)} placeholder="Any details from the customer…" rows={2}
+              className="w-full border-2 border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-400 resize-none" />
+          </div>
+
+          <button onClick={handleSave} disabled={saving}
+            className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-bold py-3.5 rounded-2xl transition text-sm">
+            {saving ? '⏳ Saving…' : '✅ Create Lead'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── PIN gate ──────────────────────────────────────────────────────────────────
 export default function LeadsWrapper() {
   const [authed, setAuthed] = useState(false);
@@ -204,6 +389,7 @@ function LeadsCRM() {
   const [selected, setSelected]     = useState<Lead | null>(null);
   const [agents, setAgents]         = useState<string[]>(DEFAULT_AGENTS);
   const [page, setPage]             = useState<'crm' | 'team'>('crm');
+  const [showCreate, setShowCreate] = useState(false);
 
   // Cancel modal state
   const [cancelTarget, setCancelTarget] = useState<Lead | null>(null);
@@ -337,6 +523,10 @@ function LeadsCRM() {
             )}
           </div>
           <div className="flex items-center gap-2 text-sm flex-wrap">
+            <button onClick={() => setShowCreate(true)}
+              className="px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 transition font-bold flex items-center gap-1">
+              ➕ Create Lead
+            </button>
             <button onClick={() => loadLeads(false)}
               className="px-3 py-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 transition font-medium">
               🔄 Refresh
@@ -345,6 +535,10 @@ function LeadsCRM() {
               className="px-3 py-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 transition font-medium">
               👥 Team
             </button>
+            <a href="/admin/dashboard"
+              className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 transition font-bold">
+              📈 Dashboard
+            </a>
             <a href="/admin/analytics"
               className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 transition font-bold">
               📊 Analytics
@@ -717,6 +911,14 @@ function LeadsCRM() {
         <CancelModal
           onSelect={handleCancelConfirm}
           onClose={() => setCancelTarget(null)} />
+      )}
+
+      {/* Create Lead modal */}
+      {showCreate && (
+        <CreateLeadModal
+          agents={agents}
+          onClose={() => setShowCreate(false)}
+          onCreated={() => { loadLeads(false); }} />
       )}
     </div>
   );
