@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useCity } from '@/context/CityContext';
+import { CITIES } from '@/lib/config';
 import { Product, getPrice, submitLead, openWhatsApp } from '@/lib/products';
 import { trackLead } from '@/lib/tracking';
 
@@ -27,7 +28,8 @@ const TIME_SLOTS = [
 
 export default function BookingModal({ product, onClose, mode = 'book' }: Props) {
   const isEnquiry = mode === 'enquire';
-  const { city, cityName } = useCity();
+  const { city: contextCity, setCity } = useCity();
+  const [selectedCity, setSelectedCity] = useState(contextCity);
   const [step, setStep] = useState(1); // 1 = details, 2 = success
   const [form, setForm] = useState({
     name: '',
@@ -42,11 +44,18 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
 
+  const city = selectedCity;
+  const cityName = CITIES.find(c => c.slug === city)?.name || 'Delhi NCR';
   const price = getPrice(product, city);
 
   const f = (k: keyof typeof form, v: string) => {
     setForm(p => ({ ...p, [k]: v }));
     if (errors[k]) setErrors(p => ({ ...p, [k]: '' }));
+  };
+
+  const handleCityChange = (slug: string) => {
+    setSelectedCity(slug);
+    setCity(slug); // persist city choice globally
   };
 
   const validate = () => {
@@ -126,10 +135,20 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
         {/* Package info */}
         <div className="mx-5 mt-4 bg-orange-50 rounded-xl p-3.5 border border-orange-100">
           <p className="font-bold text-gray-800 text-sm line-clamp-2">{product.name}</p>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex items-center gap-2 mt-1.5">
             {price && <span className="text-orange-600 font-extrabold">{price}</span>}
             <span className="text-gray-400 text-xs">•</span>
-            <span className="text-gray-500 text-xs">📍 {cityName}</span>
+            <span className="text-gray-400 text-xs">📍</span>
+            <select
+              value={selectedCity}
+              onChange={e => handleCityChange(e.target.value)}
+              className="text-xs font-semibold text-gray-700 bg-transparent border-0 outline-none cursor-pointer p-0 pr-4 appearance-none"
+              style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0px center' }}
+            >
+              {CITIES.map(c => (
+                <option key={c.slug} value={c.slug}>{c.name}</option>
+              ))}
+            </select>
           </div>
         </div>
 
