@@ -1028,7 +1028,28 @@ function LeadsCRM() {
     if (!silent) setLoading(true);
     setError('');
     try {
-      const data = await getLeadsFromSheet(LEADS_URL);
+      const raw = await getLeadsFromSheet(LEADS_URL);
+      // Enrich leads: if GAS doesn't return financial fields, fall back to crmNotes JSON
+      const data = raw.map(l => {
+        // If financial fields already present from GAS, keep them
+        if (l.amount || l.vendorAmount || l.profit) return l;
+        // Try to parse crmNotes as booking JSON (stored during booking)
+        if (l.crmNotes) {
+          try {
+            const parsed = JSON.parse(l.crmNotes);
+            if (parsed && parsed.booked) {
+              return {
+                ...l,
+                amount: parsed.amount ? String(parsed.amount) : l.amount,
+                vendorAmount: parsed.vendorAmount ? String(parsed.vendorAmount) : l.vendorAmount,
+                profit: parsed.profit ? String(parsed.profit) : l.profit,
+                advance: parsed.advance ? String(parsed.advance) : l.advance,
+              };
+            }
+          } catch { /* not JSON, leave as-is */ }
+        }
+        return l;
+      });
       if (knownRowsRef.current === null) {
         knownRowsRef.current = new Set(data.map(l => l.row));
         setNewRowIds(new Set());

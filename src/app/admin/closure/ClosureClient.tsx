@@ -123,7 +123,26 @@ function ClosureReport() {
 
   useEffect(() => {
     setLoading(true);
-    getLeadsFromSheet(LEADS_URL).then(data => {
+    getLeadsFromSheet(LEADS_URL).then(raw => {
+      // Enrich: if GAS doesn't return financial fields, fall back to crmNotes JSON
+      const data = raw.map(l => {
+        if (l.amount || l.vendorAmount || l.profit) return l;
+        if (l.crmNotes) {
+          try {
+            const parsed = JSON.parse(l.crmNotes);
+            if (parsed && parsed.booked) {
+              return {
+                ...l,
+                amount: parsed.amount ? String(parsed.amount) : l.amount,
+                vendorAmount: parsed.vendorAmount ? String(parsed.vendorAmount) : l.vendorAmount,
+                profit: parsed.profit ? String(parsed.profit) : l.profit,
+                advance: parsed.advance ? String(parsed.advance) : l.advance,
+              };
+            }
+          } catch { /* not JSON */ }
+        }
+        return l;
+      });
       setLeads(data);
       setLoading(false);
     }).catch(() => { setError('Could not load data.'); setLoading(false); });
