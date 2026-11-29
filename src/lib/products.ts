@@ -319,13 +319,25 @@ function backupLeadLocally(payload: Record<string, string>) {
   } catch { /* storage unavailable */ }
 }
 
-/** Retry JSONP up to `attempts` times */
+/** Submit via no-cors fetch (GAS receives it) + JSONP confirmation */
 async function submitWithRetry(url: string, payload: Record<string, string>, attempts = 3): Promise<boolean> {
+  const qs = new URLSearchParams(payload).toString();
+
   for (let i = 0; i < attempts; i++) {
     try {
-      const res = await jsonp(url, payload, 8000);
+      // Primary: JSONP — reads the response properly
+      const res = await jsonp(url, payload, 10000);
       if (res && res.ok !== false) return true;
     } catch {
+      // Fallback: no-cors fetch — GAS will still receive and process it,
+      // we just can't read the response
+      try {
+        await fetch(`${url}?${qs}&callback=_`, { mode: 'no-cors' });
+        // Wait briefly then assume success (GAS processes async)
+        await new Promise(r => setTimeout(r, 1000));
+        return true; // optimistic — GAS received it
+      } catch { /* network down */ }
+
       if (i < attempts - 1) await new Promise(r => setTimeout(r, 1500 * (i + 1)));
     }
   }
@@ -347,7 +359,6 @@ export async function submitLead(data: Record<string, string>): Promise<{ ok: bo
     try {
       const key = 'pending_leads';
       const existing: Record<string, string>[] = JSON.parse(localStorage.getItem(key) || '[]');
-      // Remove entries matching this phone+name
       const filtered = existing.filter(l => !(l.phone === payload.phone && l.name === payload.name));
       localStorage.setItem(key, JSON.stringify(filtered));
     } catch { /* ignore */ }
