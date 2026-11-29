@@ -49,9 +49,9 @@ export function trackWhatsApp(params: WATrackParams = {}) {
   // Fire to GA4
   window.gtag('event', 'whatsapp_click', eventData);
 
-  // Fire as Google Ads conversion (replace AW-XXXXXXXXX/XXXXXXXXXXXXXXXX with real IDs)
+  // Fire as Google Ads conversion
   window.gtag('event', 'conversion', {
-    send_to: 'AW-CONVERSION_ID/CONVERSION_LABEL', // ← SEO person fills this in
+    send_to: 'AW-18600717171/0u-xCPjsx8EdEPPWwaVF',
     value: 50,
     currency: 'INR',
     transaction_id: `wa_${Date.now()}`,
@@ -84,7 +84,7 @@ export function trackLead(params: LeadTrackParams = {}) {
 
   // Google Ads conversion — same conversion action as WhatsApp but form-sourced
   window.gtag('event', 'conversion', {
-    send_to: 'AW-CONVERSION_ID/CONVERSION_LABEL', // ← same placeholder; filled with real IDs
+    send_to: 'AW-18600717171/0u-xCPjsx8EdEPPWwaVF',
     value: priceNum,
     currency: 'INR',
     transaction_id: `form_${Date.now()}`,
