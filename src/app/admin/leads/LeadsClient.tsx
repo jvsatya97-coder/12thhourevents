@@ -1321,6 +1321,7 @@ function LeadsCRM() {
                     <th className="px-3 py-3 text-left whitespace-nowrap">C Message</th>
                     <th className="px-3 py-3 text-left whitespace-nowrap">Status</th>
                     <th className="px-3 py-3 text-left whitespace-nowrap">Follow Up</th>
+                    <th className="px-3 py-3 text-left whitespace-nowrap">Revenue / Profit</th>
                     <th className="px-3 py-3 text-left whitespace-nowrap">Comments</th>
                     <th className="px-3 py-3 text-left whitespace-nowrap">Action</th>
                   </tr>
@@ -1444,6 +1445,34 @@ function LeadsCRM() {
                           <input type="date" value={lead.followup || ''}
                             onChange={e => updateLead(lead, 'followup', e.target.value)}
                             className="text-xs border-0 rounded-lg px-2 py-1.5 outline-none focus:ring-2 focus:ring-orange-400 bg-white/70 w-full font-medium" />
+                        </td>
+
+                        {/* Revenue / Profit — only meaningful for booked leads */}
+                        <td className="px-3 py-3 min-w-[120px]">
+                          {st === 'booked' && lead.amount ? (
+                            <div className="space-y-1">
+                              <div className="text-xs font-bold text-gray-800">
+                                💰 ₹{Number(lead.amount).toLocaleString('en-IN')}
+                              </div>
+                              {lead.profit && (
+                                <div className="text-xs font-bold text-green-700">
+                                  💚 ₹{Number(lead.profit).toLocaleString('en-IN')}
+                                  {lead.amount && Number(lead.amount) > 0 && (
+                                    <span className="ml-1 text-[10px] text-gray-400">
+                                      ({Math.round((Number(lead.profit) / Number(lead.amount)) * 100)}%)
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                              {lead.advance && Number(lead.advance) > 0 && (
+                                <div className="text-[10px] text-blue-600">
+                                  Adv: ₹{Number(lead.advance).toLocaleString('en-IN')}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs opacity-30">—</span>
+                          )}
                         </td>
 
                         {/* Comments */}
@@ -1570,9 +1599,17 @@ function LeadsCRM() {
             await updateLeadInSheet(LEADS_URL, l.row, 'vendorAmount', String(vendorAmount));
             await updateLeadInSheet(LEADS_URL, l.row, 'profit', String(profit));
             await updateLeadInSheet(LEADS_URL, l.row, 'advance', String(advance));
-            // Update local state immediately
+            // Update local state immediately — include all financial fields
             setLeads(prev => prev.map(lead => lead.row === l.row
-              ? { ...lead, status: 'booked', crmNotes: bookingData }
+              ? {
+                  ...lead,
+                  status: 'booked',
+                  crmNotes: bookingData,
+                  amount: String(totalAmount),
+                  vendorAmount: String(vendorAmount),
+                  profit: String(profit),
+                  advance: String(advance),
+                }
               : lead
             ));
           }}
@@ -1753,10 +1790,51 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose, o
             </a>
           </div>
 
+          {/* Booked financials panel */}
+          {st === 'booked' && (lead.amount || lead.vendorAmount || lead.profit) && (
+            <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+              <p className="text-xs font-bold text-green-700 uppercase tracking-wide mb-3">💰 Booking Financials</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="bg-white rounded-lg p-3 border border-green-100">
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase mb-1">Total Revenue</p>
+                  <p className="text-base font-black text-gray-800">
+                    {lead.amount ? '₹' + Number(lead.amount).toLocaleString('en-IN') : '—'}
+                  </p>
+                </div>
+                <div className="bg-white rounded-lg p-3 border border-green-100">
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase mb-1">Vendor Amount</p>
+                  <p className="text-base font-black text-gray-600">
+                    {lead.vendorAmount ? '₹' + Number(lead.vendorAmount).toLocaleString('en-IN') : '—'}
+                  </p>
+                </div>
+                <div className="bg-white rounded-lg p-3 border border-green-100">
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase mb-1">Net Profit</p>
+                  <p className="text-base font-black text-green-700">
+                    {lead.profit ? '₹' + Number(lead.profit).toLocaleString('en-IN') : (lead.amount && lead.vendorAmount ? '₹' + (Number(lead.amount) - Number(lead.vendorAmount)).toLocaleString('en-IN') : '—')}
+                  </p>
+                </div>
+                <div className="bg-white rounded-lg p-3 border border-green-100">
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase mb-1">Advance Paid</p>
+                  <p className="text-base font-black text-blue-700">
+                    {lead.advance && Number(lead.advance) > 0 ? '₹' + Number(lead.advance).toLocaleString('en-IN') : '—'}
+                  </p>
+                </div>
+              </div>
+              {lead.amount && lead.vendorAmount && Number(lead.amount) > 0 && (
+                <div className="mt-2 bg-white rounded-lg px-3 py-2 border border-green-100 flex items-center justify-between">
+                  <span className="text-xs text-gray-500">Margin</span>
+                  <span className="text-sm font-black text-green-700">
+                    {Math.round(((Number(lead.profit || (Number(lead.amount) - Number(lead.vendorAmount)))) / Number(lead.amount)) * 100)}%
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Book Now CTA */}
           <button onClick={() => { onClose(); onBook(lead); }}
             className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-2xl transition text-sm flex items-center justify-center gap-2">
-            📋 Book Now — Create Quotation & Invoice
+            {st === 'booked' ? '📋 Re-book / Edit Quotation' : '📋 Book Now — Create Quotation & Invoice'}
           </button>
         </div>
       </div>
