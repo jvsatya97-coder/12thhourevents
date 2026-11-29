@@ -118,7 +118,7 @@ function ClosureReport() {
   const [reportType, setReportType] = useState<'closure' | 'revenue' | 'leadwise'>('closure');
 
   // Sort
-  const [sortKey, setSortKey] = useState<'revenue' | 'bookings' | 'leads' | 'conversion' | 'profit' | 'margin'>('bookings');
+  const [sortKey, setSortKey] = useState<'revenue' | 'bookings' | 'leads' | 'conversion' | 'profit' | 'margin' | 'advance' | 'followups' | 'cancelled'>('bookings');
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
 
   useEffect(() => {
@@ -177,6 +177,8 @@ function ClosureReport() {
   type AgentRow = {
     name: string;
     totalLeads: number;
+    followups: number;
+    cancelled: number;
     bookings: number;
     totalRevenue: number;
     totalVendor: number;
@@ -193,7 +195,7 @@ function ClosureReport() {
       const agent = l.assignee || 'Unassigned';
       if (!map.has(agent)) {
         map.set(agent, {
-          name: agent, totalLeads: 0, bookings: 0,
+          name: agent, totalLeads: 0, followups: 0, cancelled: 0, bookings: 0,
           totalRevenue: 0, totalVendor: 0, totalProfit: 0, totalAdvance: 0,
           conversionRate: 0, marginPct: 0,
         });
@@ -201,6 +203,8 @@ function ClosureReport() {
       const row = map.get(agent)!;
       row.totalLeads++;
       const st = normStatus(l.status);
+      if (st === 'followups')  row.followups++;
+      if (st === 'cancelled')  row.cancelled++;
       if (st === 'booked') {
         row.bookings++;
         const amt = parseFloat(l.amount || '0') || 0;
@@ -231,6 +235,9 @@ function ClosureReport() {
       if (sortKey === 'conversion') { va = a.conversionRate; vb = b.conversionRate; }
       if (sortKey === 'profit')     { va = a.totalProfit; vb = b.totalProfit; }
       if (sortKey === 'margin')     { va = a.marginPct; vb = b.marginPct; }
+      if (sortKey === 'advance')    { va = a.totalAdvance; vb = b.totalAdvance; }
+      if (sortKey === 'followups')  { va = a.followups; vb = b.followups; }
+      if (sortKey === 'cancelled')  { va = a.cancelled; vb = b.cancelled; }
       return sortDir === 'desc' ? vb - va : va - vb;
     });
   }, [agentRows, sortKey, sortDir]);
@@ -370,7 +377,7 @@ function ClosureReport() {
           <StatCard label="Bookings" value={fmtN(totals.bookings)} color="bg-green-50 border-green-200" />
           <StatCard label="Conversion" value={`${overallConversion}%`} color="bg-teal-50 border-teal-200" />
           <StatCard label="Total Revenue" value={fmt(totals.revenue)} color="bg-orange-50 border-orange-200" />
-          <StatCard label="Vendor Cost" value={fmt(totals.vendor)} sub="Partyone Commission" color="bg-purple-50 border-purple-200" />
+          <StatCard label="Vendor Cost" value={fmt(totals.vendor)} color="bg-purple-50 border-purple-200" />
           <StatCard label="Net Profit" value={fmt(totals.profit)} sub={`${overallMargin}% margin`} color="bg-emerald-50 border-emerald-200" />
         </div>
 
@@ -496,18 +503,15 @@ function ClosureReport() {
                   <tr className="bg-gray-800 text-white text-xs font-semibold uppercase tracking-wide">
                     <th className="px-3 py-3 text-left whitespace-nowrap">Executive</th>
                     <SortTh label="Total Revenue" k="revenue" />
-                    {reportType === 'revenue' ? (
-                      <>
-                        <SortTh label="Vendor Cost" k="profit" />
-                        <SortTh label="Net Profit" k="profit" />
-                      </>
-                    ) : (
-                      <SortTh label="Partyone Commission" k="profit" />
-                    )}
+                    <SortTh label="Vendor Cost" k="profit" />
+                    <SortTh label="Net Profit" k="profit" />
+                    <SortTh label="Advance" k="advance" />
                     <SortTh label="Margin %" k="margin" />
                     <SortTh label="No Of Leads" k="leads" />
+                    <SortTh label="Follow Ups" k="followups" />
                     <SortTh label="No Of Bookings" k="bookings" />
-                    <SortTh label="Conversion Rate" k="conversion" />
+                    <SortTh label="Cancelled" k="cancelled" />
+                    <SortTh label="Conversion %" k="conversion" />
                   </tr>
                 </thead>
                 <tbody>
@@ -522,14 +526,9 @@ function ClosureReport() {
                         </div>
                       </td>
                       <td className="px-3 py-3 font-bold text-gray-800 text-xs">{row.totalRevenue > 0 ? fmt(row.totalRevenue) : '—'}</td>
-                      {reportType === 'revenue' ? (
-                        <>
-                          <td className="px-3 py-3 text-xs text-gray-500">{row.totalVendor > 0 ? fmt(row.totalVendor) : '—'}</td>
-                          <td className="px-3 py-3 text-xs font-bold text-green-700">{row.totalProfit > 0 ? fmt(row.totalProfit) : '—'}</td>
-                        </>
-                      ) : (
-                        <td className="px-3 py-3 text-xs text-gray-500">{row.totalVendor > 0 ? fmt(row.totalVendor) : '—'}</td>
-                      )}
+                      <td className="px-3 py-3 text-xs text-gray-500">{row.totalVendor > 0 ? fmt(row.totalVendor) : '—'}</td>
+                      <td className="px-3 py-3 text-xs font-bold text-green-700">{row.totalProfit > 0 ? fmt(row.totalProfit) : '—'}</td>
+                      <td className="px-3 py-3 text-xs text-blue-700 font-semibold">{row.totalAdvance > 0 ? fmt(row.totalAdvance) : '—'}</td>
                       <td className="px-3 py-3 text-xs">
                         <span className={`font-bold px-2 py-0.5 rounded-full ${
                           row.marginPct >= 30 ? 'bg-green-100 text-green-700' :
@@ -541,22 +540,30 @@ function ClosureReport() {
                       </td>
                       <td className="px-3 py-3 text-xs text-gray-600 font-semibold">{row.totalLeads}</td>
                       <td className="px-3 py-3 text-xs">
-                        <span className="font-bold text-gray-800">{row.bookings}</span>
+                        <span className="font-semibold text-blue-600">{row.followups > 0 ? row.followups : '—'}</span>
+                      </td>
+                      <td className="px-3 py-3 text-xs">
+                        <span className="font-bold text-gray-800">{row.bookings > 0 ? row.bookings : '—'}</span>
                         {row.bookings > 0 && <span className="ml-1 text-[10px] text-green-600">✅</span>}
                       </td>
                       <td className="px-3 py-3 text-xs">
+                        <span className={`font-semibold ${row.cancelled > 0 ? 'text-red-600' : 'text-gray-300'}`}>
+                          {row.cancelled > 0 ? row.cancelled : '—'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-xs">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 bg-gray-200 rounded-full h-1.5 max-w-[60px]">
+                          <div className="flex-1 bg-gray-200 rounded-full h-1.5 max-w-[50px]">
                             <div className="bg-orange-500 h-1.5 rounded-full"
                               style={{ width: `${Math.min(row.conversionRate, 100)}%` }} />
                           </div>
-                          <span className="font-bold text-gray-700">{row.conversionRate}</span>
+                          <span className="font-bold text-gray-700">{row.conversionRate}%</span>
                         </div>
                       </td>
                     </tr>
                   ))}
                   {displayedRows.length === 0 && (
-                    <tr><td colSpan={8} className="text-center py-16 text-gray-400">
+                    <tr><td colSpan={11} className="text-center py-16 text-gray-400">
                       <p className="text-3xl mb-2">📭</p>
                       <p>No data found</p>
                     </td></tr>
@@ -567,18 +574,15 @@ function ClosureReport() {
                     <tr className="bg-gray-800 text-white font-bold text-xs">
                       <td className="px-3 py-3">Total</td>
                       <td className="px-3 py-3">{fmt(totals.revenue)}</td>
-                      {reportType === 'revenue' ? (
-                        <>
-                          <td className="px-3 py-3">{fmt(totals.vendor)}</td>
-                          <td className="px-3 py-3 text-green-300">{fmt(totals.profit)}</td>
-                        </>
-                      ) : (
-                        <td className="px-3 py-3">{fmt(totals.vendor)}</td>
-                      )}
+                      <td className="px-3 py-3">{fmt(totals.vendor)}</td>
+                      <td className="px-3 py-3 text-green-300">{fmt(totals.profit)}</td>
+                      <td className="px-3 py-3">{fmt(totals.advance)}</td>
                       <td className="px-3 py-3">{overallMargin}%</td>
                       <td className="px-3 py-3">{totals.leads}</td>
+                      <td className="px-3 py-3">{agentRows.reduce((s, r) => s + r.followups, 0)}</td>
                       <td className="px-3 py-3">{totals.bookings}</td>
-                      <td className="px-3 py-3">{overallConversion}</td>
+                      <td className="px-3 py-3">{agentRows.reduce((s, r) => s + r.cancelled, 0)}</td>
+                      <td className="px-3 py-3">{overallConversion}%</td>
                     </tr>
                   </tfoot>
                 )}
