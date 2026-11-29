@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { LEADS_URL } from '@/lib/config';
+import { fetchProducts, getPrice, type Product as SiteProduct } from '@/lib/products';
 
 const CITIES = ['Delhi','Mumbai','Bangalore','Hyderabad','Pune','Chennai','Kolkata','Noida','Gurgaon','Faridabad','Ghaziabad','Thane','Lucknow','Ahmedabad'];
 const TIME_SLOTS = ['9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM','8:00 PM','9:00 PM','10:00 PM'];
@@ -145,59 +146,81 @@ function createLeadInSheet(url: string, payload: Record<string, string>): Promis
   });
 }
 
-// ── Product catalog ───────────────────────────────────────────────────────────
-type Product = { id: string; name: string; price: number; vendorPrice: number; description: string; category: string };
-type BookingItem = { product: Product; qty: number; customPrice: number; vendorPrice: number };
-
-const PRODUCT_CATALOG: Product[] = [
-  // Decoration
-  { id: 'D01', name: 'Birthday Decoration - Basic',    price: 2499, vendorPrice: 1200, description: 'Balloon bouquet, number foils, happy birthday banner, table setup. Suitable for home parties up to 20 guests.', category: 'Decoration' },
-  { id: 'D02', name: 'Birthday Decoration - Standard', price: 3999, vendorPrice: 1800, description: 'Balloon arch, theme backdrop, table setup, fairy lights, centerpieces. Up to 30 guests.', category: 'Decoration' },
-  { id: 'D03', name: 'Birthday Decoration - Premium',  price: 5999, vendorPrice: 2800, description: 'Full theme decoration with custom backdrop, balloon columns, floral arrangement, LED lights. Up to 50 guests.', category: 'Decoration' },
-  { id: 'D04', name: 'Birthday Decoration - Luxury',   price: 9999, vendorPrice: 4500, description: 'Premium full-venue setup, custom props, luxury florals, neon signs, photography spots. 50+ guests.', category: 'Decoration' },
-  { id: 'D05', name: 'Anniversary Decoration - Romantic', price: 3499, vendorPrice: 1500, description: 'Rose petals, candles, fairy lights, heart-shaped balloon arrangement, petal pathway.', category: 'Decoration' },
-  { id: 'D06', name: 'Baby Shower Decoration',         price: 4499, vendorPrice: 2000, description: 'Pastel balloon arch, floral backdrop, gender reveal setup, welcome board.', category: 'Decoration' },
-  { id: 'D07', name: 'Welcome Baby Decoration',        price: 3999, vendorPrice: 1800, description: 'Balloon bouquets, welcome baby banner, photo props, crib decoration.', category: 'Decoration' },
-  { id: 'D08', name: 'Balloon Arch',                   price: 1999, vendorPrice: 900,  description: 'Organic balloon arch in custom colors. 6–8 feet wide. Perfect photo backdrop.', category: 'Decoration' },
-  { id: 'D09', name: 'Theme Decoration - Custom',      price: 7999, vendorPrice: 3500, description: 'Fully customized theme decoration. Unicorn, superheroes, Frozen, etc. Includes backdrop, props, balloons.', category: 'Decoration' },
-  { id: 'D10', name: 'Bachelorette Decoration',        price: 4999, vendorPrice: 2200, description: 'Chic bachelorette setup with sash, balloons, neon sign, photo props, table decor.', category: 'Decoration' },
-  // Activities
-  { id: 'A01', name: 'Magician',         price: 2999, vendorPrice: 1500, description: '30–45 min interactive magic show. Perfect for kids & families. Up to 40 guests.', category: 'Activities' },
-  { id: 'A02', name: 'Tattoo Artist',    price: 1599, vendorPrice: 700,  description: 'Professional temporary tattoo artist for 3 hours. Up to 30 guests. Non-toxic ink.', category: 'Activities' },
-  { id: 'A03', name: 'Mascot',           price: 3499, vendorPrice: 1500, description: 'Dressed mascot character (Mickey, Minnie, or theme of choice). 1 hour. Great for photos.', category: 'Activities' },
-  { id: 'A04', name: 'Pottery',          price: 4999, vendorPrice: 2200, description: 'Interactive pottery session for kids. Clay, tools, and expert guidance included.', category: 'Activities' },
-  { id: 'A05', name: 'Nail Art',         price: 4299, vendorPrice: 1800, description: 'Professional nail art station. Up to 15 guests. Includes nail polish, stickers, art.', category: 'Activities' },
-  { id: 'A06', name: 'Key Chain Making', price: 4000, vendorPrice: 1800, description: 'DIY keychain craft activity for kids. Each child makes and takes home their own keychain.', category: 'Activities' },
-  { id: 'A07', name: 'Face Painting',    price: 3499, vendorPrice: 1500, description: 'Professional face painting for kids. 2 hours. 20+ designs available.', category: 'Activities' },
-  { id: 'A08', name: 'Balloon Modeling', price: 2999, vendorPrice: 1200, description: 'Balloon modeling artist makes custom balloon animals and shapes for each child.', category: 'Activities' },
-  { id: 'A09', name: 'Caricature Artist', price: 4999, vendorPrice: 2200, description: 'Live caricature drawing for guests. Each guest gets a personalized portrait to take home.', category: 'Activities' },
-  { id: 'A10', name: 'Bounce House',     price: 5999, vendorPrice: 2800, description: 'Inflatable bounce house / trampoline for kids. 4-hour rental including setup.', category: 'Activities' },
-  // Food & Beverages
-  { id: 'F01', name: 'Cotton Candy',     price: 3699, vendorPrice: 1500, description: 'Cotton candy machine with attendant. 2 hours. Unlimited servings for guests.', category: 'Food' },
-  { id: 'F02', name: 'Popcorn Machine',  price: 4799, vendorPrice: 2000, description: 'Commercial popcorn machine with attendant. 2 hours. Butter and caramel flavors.', category: 'Food' },
-  { id: 'F03', name: 'Chocolate Fountain', price: 5999, vendorPrice: 2500, description: 'Chocolate fountain with dipping items (strawberries, marshmallows, biscuits). 2 hours.', category: 'Food' },
-  { id: 'F04', name: 'Sweet Corn Counter', price: 3499, vendorPrice: 1500, description: 'Sweet corn stall with 3 flavors. Attendant included. Up to 50 servings.', category: 'Food' },
-  // Photography
-  { id: 'P01', name: 'Photography - 2hr',  price: 4999, vendorPrice: 2500, description: 'Professional event photographer for 2 hours. 50+ edited digital photos delivered.', category: 'Photography' },
-  { id: 'P02', name: 'Photography - 4hr',  price: 7999, vendorPrice: 3800, description: 'Professional event photographer for 4 hours. 100+ edited photos + short video clip.', category: 'Photography' },
-  { id: 'P03', name: 'Photo Booth',         price: 5999, vendorPrice: 2500, description: 'Instant print photo booth with props. Unlimited prints. 3 hours.', category: 'Photography' },
-  // Add-ons
-  { id: 'X01', name: 'Balloon Shooting Game', price: 4299, vendorPrice: 1800, description: 'Balloon shooting game stall. Fun for all ages. Includes prizes for kids.', category: 'Add-on' },
-  { id: 'X02', name: 'Neon Sign (Custom)',    price: 2999, vendorPrice: 1200, description: 'Custom LED neon sign with any name or message. Battery powered. Up to 2 hours rental.', category: 'Add-on' },
-  { id: 'X03', name: 'Fog Machine',           price: 1999, vendorPrice: 800,  description: 'Fog machine for dramatic entry or first birthday cake smash. 1 hour.', category: 'Add-on' },
-  { id: 'X04', name: 'DJ & Sound',            price: 6999, vendorPrice: 3000, description: 'Professional DJ with sound system and lights. 3 hours. Customized playlist.', category: 'Add-on' },
-];
-
-const CATEGORY_COLORS: Record<string, string> = {
-  Decoration: 'bg-pink-50 border-pink-200 text-pink-700',
-  Activities: 'bg-purple-50 border-purple-200 text-purple-700',
-  Food:       'bg-orange-50 border-orange-200 text-orange-700',
-  Photography: 'bg-blue-50 border-blue-200 text-blue-700',
-  'Add-on':   'bg-green-50 border-green-200 text-green-700',
-};
+// ── Booking types ─────────────────────────────────────────────────────────────
+type BookingProduct = { id: string; name: string; price: number; vendorPrice: number; description: string; category: string };
+type BookingItem = { product: BookingProduct; qty: number; customPrice: number; vendorPrice: number };
 
 function formatINR(n: number) {
   return '₹' + n.toLocaleString('en-IN');
+}
+
+// ── Custom Product Modal ───────────────────────────────────────────────────────
+function CustomProductModal({ onAdd, onClose }: {
+  onAdd: (p: BookingProduct) => void;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('Custom');
+  const [price, setPrice] = useState('');
+  const [vendorPrice, setVendorPrice] = useState('');
+  const [description, setDescription] = useState('');
+
+  const handleAdd = () => {
+    if (!name.trim() || !price) return;
+    onAdd({
+      id: 'C-' + Date.now().toString().slice(-6),
+      name: name.trim(),
+      category: category || 'Custom',
+      price: parseFloat(price) || 0,
+      vendorPrice: parseFloat(vendorPrice) || 0,
+      description: description.trim(),
+    });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[10000] bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-gray-800 text-base">➕ Add Custom Product</h3>
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">✕</button>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs font-semibold text-gray-600 mb-1 block">Product Name *</label>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Custom Neon Sign"
+              className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-400" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-gray-600 mb-1 block">Category</label>
+              <input value={category} onChange={e => setCategory(e.target.value)} placeholder="Custom"
+                className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-400" />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-gray-600 mb-1 block">Customer Price (₹) *</label>
+              <input type="number" value={price} onChange={e => setPrice(e.target.value)} placeholder="0"
+                className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-400" />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-gray-600 mb-1 block">Vendor Price (₹)</label>
+              <input type="number" value={vendorPrice} onChange={e => setVendorPrice(e.target.value)} placeholder="0"
+                className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-400" />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-gray-600 mb-1 block">Description (optional)</label>
+            <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Brief description…" rows={2}
+              className="w-full border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-orange-400 resize-none" />
+          </div>
+        </div>
+        <button onClick={handleAdd} disabled={!name.trim() || !price}
+          className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-40 text-white font-bold py-3 rounded-xl transition text-sm">
+          ➕ Add to Quotation
+        </button>
+      </div>
+    </div>
+  );
 }
 
 // ── Booking Modal ─────────────────────────────────────────────────────────────
@@ -208,17 +231,56 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   const [discount, setDiscount] = useState('');
   const [advance, setAdvance] = useState('');
   const [step, setStep] = useState<'build' | 'invoice'>('build');
+  const [showCustomModal, setShowCustomModal] = useState(false);
   const [invoiceNo] = useState('INV-' + Date.now().toString().slice(-6));
-  const invoiceRef = useRef<HTMLDivElement>(null);
 
-  const categories = ['All', ...Array.from(new Set(PRODUCT_CATALOG.map(p => p.category)))];
-  const filtered = PRODUCT_CATALOG.filter(p => {
+  // ── Live products from site ────────────────────────────────────────────────
+  const [siteProducts, setSiteProducts] = useState<BookingProduct[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+
+  // ── Editable lead details ──────────────────────────────────────────────────
+  const [editLead, setEditLead] = useState({
+    name: lead.name || '',
+    phone: lead.phone || '',
+    city: lead.city || '',
+    date: lead.date || '',
+    timeslot: lead.timeslot || '',
+    venue: lead.venue || '',
+    product: lead.product || '',
+    notes: lead.notes || '',
+  });
+  const setL = (k: string, v: string) => setEditLead(p => ({ ...p, [k]: v }));
+
+  useEffect(() => {
+    fetchProducts().then(prods => {
+      // De-duplicate by id (cats2 expansion creates dupes)
+      const seen = new Set<string>();
+      const unique = prods.filter(p => {
+        if (seen.has(p.id)) return false;
+        seen.add(p.id);
+        return true;
+      });
+      setSiteProducts(unique.map(p => ({
+        id: p.id,
+        name: p.name,
+        category: p.cat || 'Other',
+        price: parseFloat(p.price) || 0,
+        vendorPrice: 0,
+        description: (p.incs || []).slice(0, 3).join(', '),
+      })));
+      setProductsLoading(false);
+    }).catch(() => setProductsLoading(false));
+  }, []);
+
+  const categories = ['All', ...Array.from(new Set(siteProducts.map(p => p.category))).sort()];
+
+  const filtered = siteProducts.filter(p => {
     const matchCat = categoryFilter === 'All' || p.category === categoryFilter;
     const matchSearch = !search || p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase());
     return matchCat && matchSearch;
   });
 
-  const addProduct = (p: Product) => {
+  const addProduct = (p: BookingProduct) => {
     setItems(prev => {
       const ex = prev.find(i => i.product.id === p.id);
       if (ex) return prev.map(i => i.product.id === p.id ? { ...i, qty: i.qty + 1 } : i);
@@ -239,9 +301,11 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   const profit = total - vendorTotal;
   const balance = total - advanceNum;
 
-  const fmtDate = (d: string) => {
+  const fmtDateInv = (d: string) => {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    const parsed = new Date(d);
+    if (isNaN(parsed.getTime())) return d;
+    return parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
   const handlePrintInvoice = () => {
@@ -250,7 +314,7 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
         <td style="padding:10px 12px;color:#9ca3af;font-size:12px;border-bottom:1px solid #f3f4f6">${idx + 1}</td>
         <td style="padding:10px 12px;color:#374151;border-bottom:1px solid #f3f4f6">
           <div style="font-weight:600">${item.product.name}</div>
-          <div style="font-size:11px;color:#9ca3af;margin-top:2px">${item.product.description.slice(0, 80)}…</div>
+          ${item.product.description ? `<div style="font-size:11px;color:#9ca3af;margin-top:2px">${item.product.description.slice(0, 90)}</div>` : ''}
         </td>
         <td style="padding:10px 12px;text-align:center;color:#6b7280;border-bottom:1px solid #f3f4f6">${item.qty}</td>
         <td style="padding:10px 12px;text-align:right;color:#6b7280;border-bottom:1px solid #f3f4f6">${formatINR(item.customPrice)}</td>
@@ -258,8 +322,9 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
       </tr>`).join('');
     const balColor = balance > 0 ? '#dc2626' : '#16a34a';
     const balBg = balance > 0 ? '#fef2f2' : '#f0fdf4';
+    const safeLeadName = (editLead.name || 'Customer').replace(/\s+/g, '-').replace(/[^a-zA-Z0-9-]/g, '');
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-      <title>12HE-Invoice-${lead.name?.replace(/\s+/g, '-')}-${invoiceNo}</title>
+      <title>12HE-Invoice-${safeLeadName}-${invoiceNo}</title>
       <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#fff;color:#1f2937}@page{margin:15mm;size:A4}</style>
     </head><body><div style="max-width:720px;margin:0 auto;background:#fff;">
       <div style="background:linear-gradient(135deg,#f97316,#ef4444);padding:32px;color:#fff;">
@@ -280,14 +345,15 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px;">
           <div>
             <div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Bill To</div>
-            <div style="font-size:15px;font-weight:700;">${lead.name || '—'}</div>
-            <div style="font-size:13px;color:#4b5563;margin-top:3px;">📞 ${lead.phone || ''}</div>
+            <div style="font-size:15px;font-weight:700;">${editLead.name || '—'}</div>
+            <div style="font-size:13px;color:#4b5563;margin-top:3px;">📞 ${editLead.phone || ''}</div>
+            ${editLead.venue ? `<div style="font-size:12px;color:#6b7280;margin-top:3px;">📍 ${editLead.venue}</div>` : ''}
           </div>
           <div>
             <div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Event Details</div>
-            ${lead.date ? `<div style="font-size:13px;color:#374151;">📅 ${fmtDate(lead.date)}${lead.timeslot ? `, ${lead.timeslot}` : ''}</div>` : ''}
-            ${lead.city ? `<div style="font-size:13px;color:#374151;margin-top:2px;">📍 ${lead.city}</div>` : ''}
-            ${lead.venue ? `<div style="font-size:12px;color:#6b7280;margin-top:2px;">${lead.venue}</div>` : ''}
+            ${editLead.date ? `<div style="font-size:13px;color:#374151;">📅 ${fmtDateInv(editLead.date)}${editLead.timeslot ? `, ${editLead.timeslot}` : ''}</div>` : ''}
+            ${editLead.city ? `<div style="font-size:13px;color:#374151;margin-top:2px;">📍 ${editLead.city}</div>` : ''}
+            ${editLead.product ? `<div style="font-size:12px;color:#6b7280;margin-top:2px;">${editLead.product}</div>` : ''}
           </div>
         </div>
         <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
@@ -318,6 +384,7 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
             </div>
           </div>
         </div>
+        ${editLead.notes ? `<div style="border:1px solid #f3f4f6;border-radius:10px;padding:12px 16px;margin-bottom:20px;"><div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;margin-bottom:4px;">Notes</div><div style="font-size:12px;color:#374151;">${editLead.notes}</div></div>` : ''}
         <div style="border-top:1px solid #f3f4f6;padding-top:16px;text-align:center;">
           <div style="font-size:12px;color:#9ca3af;">Thank you for choosing 12th Hour Events!</div>
           <div style="font-size:11px;color:#d1d5db;margin-top:4px;">WhatsApp: +91 80735 52837 · 12thhourevents@gmail.com</div>
@@ -325,196 +392,259 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
         </div>
       </div>
     </div>
-    <script>window.onload=function(){document.title="12HE-Invoice-${lead.name?.replace(/\s+/g, '-')}-${invoiceNo}";window.print();};</script>
+    <script>window.onload=function(){document.title="12HE-Invoice-${safeLeadName}-${invoiceNo}";window.print();};</script>
     </body></html>`;
     const win = window.open('', '_blank');
     if (win) { win.document.write(html); win.document.close(); }
     setStep('invoice');
   };
 
+  const TIME_SLOTS_BOOKING = ['6:00 AM','7:00 AM','8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM','6:00 PM','7:00 PM','8:00 PM','9:00 PM','10:00 PM'];
+  const VENUE_TYPES = ['Home','Hall','Hotel','Farmhouse','Restaurant','Resort','Office','Outdoor','Other'];
+
   return (
-    <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex flex-col" onClick={onClose}>
-      <div className="relative flex flex-col flex-1 bg-white m-2 sm:m-4 rounded-2xl overflow-hidden shadow-2xl max-h-[96vh]"
-        onClick={e => e.stopPropagation()}>
+    <>
+      <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex flex-col" onClick={onClose}>
+        <div className="relative flex flex-col flex-1 bg-white m-2 sm:m-4 rounded-2xl overflow-hidden shadow-2xl max-h-[96vh]"
+          onClick={e => e.stopPropagation()}>
 
-        {/* Header */}
-        <div className="bg-gray-900 text-white px-5 py-3 flex items-center justify-between flex-shrink-0">
-          <div>
-            <h2 className="font-bold text-base">📋 Quotation — {lead.name || 'Customer'}</h2>
-            <p className="text-xs text-gray-400">{lead.phone} · {lead.city} · {lead.date || 'Date TBD'}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {step === 'invoice' && (
-              <span className="text-xs bg-green-600 text-white px-3 py-1 rounded-full font-bold">✅ Invoice Generated</span>
-            )}
-            <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-lg">✕</button>
-          </div>
-        </div>
-
-        <div className="flex flex-1 overflow-hidden min-h-0">
-          {/* LEFT — Product catalog */}
-          <div className="w-1/2 border-r border-gray-200 flex flex-col overflow-hidden">
-            {/* Search + category tabs */}
-            <div className="p-3 border-b border-gray-100 space-y-2 flex-shrink-0">
-              <input value={search} onChange={e => setSearch(e.target.value)}
-                placeholder="🔍 Search Products…"
-                className="w-full border border-gray-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-orange-400" />
-              <div className="flex gap-1 flex-wrap">
-                {categories.map(c => (
-                  <button key={c} onClick={() => setCategoryFilter(c)}
-                    className={`text-xs px-2.5 py-1 rounded-full border font-semibold transition ${
-                      categoryFilter === c
-                        ? 'bg-orange-500 border-orange-500 text-white'
-                        : 'border-gray-200 text-gray-500 hover:border-orange-300'
-                    }`}>{c}</button>
-                ))}
-              </div>
+          {/* Header */}
+          <div className="bg-gray-900 text-white px-5 py-3 flex items-center justify-between flex-shrink-0">
+            <div>
+              <h2 className="font-bold text-base">📋 Quotation — {editLead.name || 'Customer'}</h2>
+              <p className="text-xs text-gray-400">{editLead.phone} · {editLead.city} · {editLead.date || 'Date TBD'}</p>
             </div>
-            {/* Product grid */}
-            <div className="overflow-y-auto flex-1 p-3">
-              <div className="grid grid-cols-2 gap-3">
-                {filtered.map(p => {
-                  const inCart = items.find(i => i.product.id === p.id);
-                  const catCls = CATEGORY_COLORS[p.category] || 'bg-gray-50 border-gray-200 text-gray-700';
-                  return (
-                    <div key={p.id} onClick={() => addProduct(p)}
-                      className={`relative rounded-xl border-2 p-3 cursor-pointer transition hover:shadow-md hover:scale-[1.02] ${
-                        inCart ? 'border-orange-400 bg-orange-50 shadow-md' : 'border-gray-200 bg-white hover:border-orange-300'
-                      }`}>
-                      {inCart && (
-                        <span className="absolute top-2 right-2 bg-orange-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
-                          {inCart.qty}
-                        </span>
-                      )}
-                      <span className={`text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border ${catCls} mb-1.5 inline-block`}>
-                        {p.category}
-                      </span>
-                      <p className="text-xs font-bold text-gray-800 leading-tight">{p.name}</p>
-                      <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{p.description}</p>
-                      <p className="text-sm font-bold text-orange-600 mt-1.5">{formatINR(p.price)}</p>
-                      {!inCart && (
-                        <p className="text-[9px] text-gray-400 mt-0.5">Click to add →</p>
-                      )}
-                    </div>
-                  );
-                })}
-                {filtered.length === 0 && (
-                  <div className="col-span-2 text-center py-8 text-gray-400">
-                    <p className="text-3xl mb-2">🔍</p>
-                    <p className="text-sm">No products found</p>
+            <div className="flex items-center gap-2">
+              {step === 'invoice' && (
+                <span className="text-xs bg-green-600 text-white px-3 py-1 rounded-full font-bold">✅ Invoice Generated</span>
+              )}
+              <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-lg">✕</button>
+            </div>
+          </div>
+
+          <div className="flex flex-1 overflow-hidden min-h-0">
+            {/* LEFT — Product catalog */}
+            <div className="w-[55%] border-r border-gray-200 flex flex-col overflow-hidden">
+              {/* Search + category tabs + custom product button */}
+              <div className="p-3 border-b border-gray-100 space-y-2 flex-shrink-0">
+                <div className="flex gap-2">
+                  <input value={search} onChange={e => setSearch(e.target.value)}
+                    placeholder="🔍 Search all products…"
+                    className="flex-1 border border-gray-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-orange-400" />
+                  <button onClick={() => setShowCustomModal(true)}
+                    className="flex-shrink-0 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1">
+                    ➕ Custom
+                  </button>
+                </div>
+                <div className="flex gap-1 flex-wrap max-h-16 overflow-y-auto">
+                  {categories.map(c => (
+                    <button key={c} onClick={() => setCategoryFilter(c)}
+                      className={`text-xs px-2.5 py-1 rounded-full border font-semibold transition flex-shrink-0 ${
+                        categoryFilter === c
+                          ? 'bg-orange-500 border-orange-500 text-white'
+                          : 'border-gray-200 text-gray-500 hover:border-orange-300'
+                      }`}>{c}</button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Product grid */}
+              <div className="overflow-y-auto flex-1 p-3">
+                {productsLoading ? (
+                  <div className="flex flex-col items-center justify-center h-40 text-gray-400">
+                    <div className="w-8 h-8 border-4 border-orange-200 border-t-orange-500 rounded-full animate-spin mb-3" />
+                    <p className="text-sm">Loading all products…</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    {filtered.map(p => {
+                      const inCart = items.find(i => i.product.id === p.id);
+                      return (
+                        <div key={p.id} onClick={() => addProduct(p)}
+                          className={`relative rounded-xl border-2 p-2.5 cursor-pointer transition hover:shadow-md hover:scale-[1.01] ${
+                            inCart ? 'border-orange-400 bg-orange-50 shadow-md' : 'border-gray-200 bg-white hover:border-orange-300'
+                          }`}>
+                          {inCart && (
+                            <span className="absolute top-2 right-2 bg-orange-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                              {inCart.qty}
+                            </span>
+                          )}
+                          <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 mb-1 inline-block">
+                            {p.category}
+                          </span>
+                          <p className="text-xs font-bold text-gray-800 leading-tight pr-6">{p.name}</p>
+                          {p.description && <p className="text-[10px] text-gray-400 mt-0.5 line-clamp-1">{p.description}</p>}
+                          <p className="text-sm font-bold text-orange-600 mt-1">{formatINR(p.price)}</p>
+                        </div>
+                      );
+                    })}
+                    {filtered.length === 0 && !productsLoading && (
+                      <div className="col-span-2 text-center py-10 text-gray-400">
+                        <p className="text-3xl mb-2">🔍</p>
+                        <p className="text-sm">No products found</p>
+                        <button onClick={() => setShowCustomModal(true)}
+                          className="mt-3 text-xs bg-blue-50 text-blue-600 font-semibold px-4 py-2 rounded-xl hover:bg-blue-100">
+                          ➕ Add as Custom Product
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-
-          {/* RIGHT — Lead Details + Line items */}
-          <div className="w-1/2 flex flex-col overflow-hidden">
-            {/* Lead detail summary */}
-            <div className="bg-blue-50 border-b border-blue-100 px-4 py-3 flex-shrink-0">
-              <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wide mb-1">Lead Details</p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-gray-700">
-                <span><b>Customer:</b> {lead.name || '—'}</span>
-                <span><b>Phone:</b> {lead.phone || '—'}</span>
-                <span><b>City:</b> {lead.city || '—'}</span>
-                <span><b>Package:</b> {lead.product || '—'}</span>
-                <span><b>Date:</b> {lead.date || '—'}</span>
-                <span><b>Time:</b> {lead.timeslot || '—'}</span>
-                {lead.venue && <span className="col-span-2"><b>Venue:</b> {lead.venue}</span>}
+              <div className="border-t border-gray-100 px-3 py-2 flex-shrink-0 text-[10px] text-gray-400 text-center">
+                {siteProducts.length} products loaded from site
               </div>
             </div>
 
-            {/* Items table */}
-            <div className="flex-1 overflow-y-auto">
-              {items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-gray-300 py-10">
-                  <p className="text-5xl mb-3">🛒</p>
-                  <p className="font-semibold text-gray-400">No products added yet</p>
-                  <p className="text-xs text-gray-300 mt-1">Click products on the left to add them</p>
+            {/* RIGHT — Editable Lead Details + Line items */}
+            <div className="w-[45%] flex flex-col overflow-hidden">
+              {/* Editable Lead Details */}
+              <div className="bg-blue-50 border-b border-blue-100 px-3 py-2.5 flex-shrink-0 overflow-y-auto max-h-[42%]">
+                <p className="text-[10px] font-bold text-blue-700 uppercase tracking-wide mb-2">Lead Details</p>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[9px] font-bold text-blue-600 uppercase tracking-wide">Customer Name *</label>
+                      <input value={editLead.name} onChange={e => setL('name', e.target.value)}
+                        className="w-full border border-blue-200 bg-white rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-blue-400 mt-0.5" />
+                    </div>
+                    <div>
+                      <label className="text-[9px] font-bold text-blue-600 uppercase tracking-wide">Mobile No *</label>
+                      <input value={editLead.phone} onChange={e => setL('phone', e.target.value)}
+                        className="w-full border border-blue-200 bg-white rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-blue-400 mt-0.5" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[9px] font-bold text-blue-600 uppercase tracking-wide">City *</label>
+                      <select value={editLead.city} onChange={e => setL('city', e.target.value)}
+                        className="w-full border border-blue-200 bg-white rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-blue-400 mt-0.5">
+                        <option value="">Select city</option>
+                        {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[9px] font-bold text-blue-600 uppercase tracking-wide">Party Date *</label>
+                      <input type="date" value={editLead.date} onChange={e => setL('date', e.target.value)}
+                        className="w-full border border-blue-200 bg-white rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-blue-400 mt-0.5" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[9px] font-bold text-blue-600 uppercase tracking-wide">Party Time *</label>
+                      <select value={editLead.timeslot} onChange={e => setL('timeslot', e.target.value)}
+                        className="w-full border border-blue-200 bg-white rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-blue-400 mt-0.5">
+                        <option value="">Select time</option>
+                        {TIME_SLOTS_BOOKING.map(t => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[9px] font-bold text-blue-600 uppercase tracking-wide">Venue Type *</label>
+                      <select value={editLead.venue} onChange={e => setL('venue', e.target.value)}
+                        className="w-full border border-blue-200 bg-white rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-blue-400 mt-0.5">
+                        <option value="">Select venue</option>
+                        {VENUE_TYPES.map(v => <option key={v} value={v}>{v}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[9px] font-bold text-blue-600 uppercase tracking-wide">Occasion</label>
+                    <input value={editLead.product} onChange={e => setL('product', e.target.value)}
+                      placeholder="e.g. Birthday, Anniversary…"
+                      className="w-full border border-blue-200 bg-white rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-blue-400 mt-0.5" />
+                  </div>
+                  <div>
+                    <label className="text-[9px] font-bold text-blue-600 uppercase tracking-wide">Notes</label>
+                    <textarea value={editLead.notes} onChange={e => setL('notes', e.target.value)} rows={2}
+                      className="w-full border border-blue-200 bg-white rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-blue-400 mt-0.5 resize-none" />
+                  </div>
                 </div>
-              ) : (
-                <table className="w-full text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-gray-100 text-gray-500 font-semibold uppercase text-[10px] tracking-wide">
-                      <th className="px-3 py-2 text-left">Product</th>
-                      <th className="px-2 py-2 text-center w-16">Qty</th>
-                      <th className="px-2 py-2 text-right w-20">Price</th>
-                      <th className="px-2 py-2 text-right w-20">V-Price</th>
-                      <th className="px-2 py-2 text-right w-20">Total</th>
-                      <th className="px-2 py-2 w-6"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map(item => (
-                      <tr key={item.product.id} className="border-b border-gray-100 hover:bg-gray-50">
-                        <td className="px-3 py-2">
-                          <p className="font-semibold text-gray-800 leading-tight">{item.product.name}</p>
-                          <p className="text-[10px] text-gray-400 truncate max-w-[140px]">{item.product.id}</p>
-                        </td>
-                        <td className="px-2 py-2 text-center">
-                          <input type="number" min={1} value={item.qty}
-                            onChange={e => updateQty(item.product.id, parseInt(e.target.value) || 1)}
-                            className="w-12 text-center border border-gray-200 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-orange-400" />
-                        </td>
-                        <td className="px-2 py-2 text-right">
-                          <input type="number" min={0} value={item.customPrice}
-                            onChange={e => updatePrice(item.product.id, parseFloat(e.target.value) || 0)}
-                            className="w-20 text-right border border-gray-200 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-orange-400" />
-                        </td>
-                        <td className="px-2 py-2 text-right">
-                          <input type="number" min={0} value={item.vendorPrice}
-                            onChange={e => updateVendor(item.product.id, parseFloat(e.target.value) || 0)}
-                            className="w-20 text-right border border-gray-200 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-orange-400 text-gray-400" />
-                        </td>
-                        <td className="px-2 py-2 text-right font-bold text-gray-700">
-                          {formatINR(item.customPrice * item.qty)}
-                        </td>
-                        <td className="px-2 py-2">
-                          <button onClick={() => removeItem(item.product.id)}
-                            className="w-5 h-5 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 text-red-500 font-bold text-[10px]">✕</button>
-                        </td>
+              </div>
+
+              {/* Items table */}
+              <div className="flex-1 overflow-y-auto min-h-0">
+                {items.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full text-gray-300 py-8">
+                    <p className="text-5xl mb-3">🛒</p>
+                    <p className="font-semibold text-gray-400 text-sm">No products added yet</p>
+                    <p className="text-xs text-gray-300 mt-1">Click products on the left to add</p>
+                  </div>
+                ) : (
+                  <table className="w-full text-xs border-collapse">
+                    <thead className="sticky top-0">
+                      <tr className="bg-gray-100 text-gray-500 font-semibold uppercase text-[10px] tracking-wide">
+                        <th className="px-2 py-2 text-left">Product</th>
+                        <th className="px-1 py-2 text-center w-12">Qty</th>
+                        <th className="px-1 py-2 text-right w-16">Price</th>
+                        <th className="px-1 py-2 text-right w-16">V-Price</th>
+                        <th className="px-1 py-2 text-right w-14">Total</th>
+                        <th className="px-1 py-2 w-5"></th>
                       </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="bg-gray-50">
-                      <td colSpan={4} className="px-3 py-2 text-right text-xs text-gray-500 font-semibold">V-Total:</td>
-                      <td className="px-2 py-2 text-right text-xs text-gray-500 font-bold">{formatINR(vendorTotal)}</td>
-                      <td />
-                    </tr>
-                    <tr className="bg-gray-50">
-                      <td colSpan={4} className="px-3 py-1 text-right text-xs text-gray-500 font-semibold">Subtotal:</td>
-                      <td className="px-2 py-1 text-right text-sm font-bold text-gray-700">{formatINR(subtotal)}</td>
-                      <td />
-                    </tr>
-                  </tfoot>
-                </table>
-              )}
-            </div>
+                    </thead>
+                    <tbody>
+                      {items.map(item => (
+                        <tr key={item.product.id} className="border-b border-gray-100 hover:bg-gray-50">
+                          <td className="px-2 py-1.5">
+                            <p className="font-semibold text-gray-800 leading-tight text-[11px]">{item.product.name}</p>
+                            <p className="text-[9px] text-gray-400">{item.product.id}</p>
+                          </td>
+                          <td className="px-1 py-1.5 text-center">
+                            <input type="number" min={1} value={item.qty}
+                              onChange={e => updateQty(item.product.id, parseInt(e.target.value) || 1)}
+                              className="w-10 text-center border border-gray-200 rounded px-1 py-0.5 text-[11px] focus:outline-none focus:border-orange-400" />
+                          </td>
+                          <td className="px-1 py-1.5 text-right">
+                            <input type="number" min={0} value={item.customPrice}
+                              onChange={e => updatePrice(item.product.id, parseFloat(e.target.value) || 0)}
+                              className="w-16 text-right border border-gray-200 rounded px-1 py-0.5 text-[11px] focus:outline-none focus:border-orange-400" />
+                          </td>
+                          <td className="px-1 py-1.5 text-right">
+                            <input type="number" min={0} value={item.vendorPrice}
+                              onChange={e => updateVendor(item.product.id, parseFloat(e.target.value) || 0)}
+                              className="w-16 text-right border border-gray-200 rounded px-1 py-0.5 text-[11px] focus:outline-none focus:border-orange-400 text-gray-400" />
+                          </td>
+                          <td className="px-1 py-1.5 text-right font-bold text-gray-700 text-[11px]">
+                            {formatINR(item.customPrice * item.qty)}
+                          </td>
+                          <td className="px-1 py-1.5">
+                            <button onClick={() => removeItem(item.product.id)}
+                              className="w-4 h-4 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 text-red-500 font-bold text-[9px]">✕</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-gray-50">
+                        <td colSpan={4} className="px-2 py-1.5 text-right text-[10px] text-gray-500 font-semibold">V-Total:</td>
+                        <td className="px-1 py-1.5 text-right text-[10px] text-gray-500 font-bold">{formatINR(vendorTotal)}</td>
+                        <td />
+                      </tr>
+                      <tr className="bg-gray-50">
+                        <td colSpan={4} className="px-2 py-1 text-right text-[10px] text-gray-500 font-semibold">Subtotal:</td>
+                        <td className="px-1 py-1 text-right text-xs font-bold text-gray-700">{formatINR(subtotal)}</td>
+                        <td />
+                      </tr>
+                    </tfoot>
+                  </table>
+                )}
+              </div>
 
-            {/* Footer — discount, advance, totals, book button */}
-            {items.length > 0 && (
-              <div className="border-t border-gray-200 p-4 space-y-3 flex-shrink-0 bg-white">
-                {/* Discount + Advance */}
-                <div className="grid grid-cols-2 gap-3">
+              {/* Footer — discount, advance, totals, book button */}
+              <div className="border-t border-gray-200 p-3 space-y-2 flex-shrink-0 bg-white">
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Discount (₹)</label>
-                    <div className="flex gap-1 mt-1">
-                      <input type="number" min={0} value={discount} onChange={e => setDiscount(e.target.value)}
-                        placeholder="0" className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-orange-400" />
-                    </div>
+                    <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wide">Discount (₹)</label>
+                    <input type="number" min={0} value={discount} onChange={e => setDiscount(e.target.value)}
+                      placeholder="0" className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-orange-400 mt-0.5" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Advance (₹)</label>
-                    <div className="flex gap-1 mt-1">
-                      <input type="number" min={0} value={advance} onChange={e => setAdvance(e.target.value)}
-                        placeholder="0" className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-orange-400" />
-                    </div>
+                    <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wide">Advance (₹)</label>
+                    <input type="number" min={0} value={advance} onChange={e => setAdvance(e.target.value)}
+                      placeholder="0" className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-orange-400 mt-0.5" />
                   </div>
                 </div>
 
-                {/* Totals summary */}
-                <div className="bg-gray-50 rounded-xl px-4 py-3 space-y-1.5 text-sm">
+                <div className="bg-gray-50 rounded-xl px-3 py-2 space-y-1 text-xs">
                   <div className="flex justify-between text-gray-500">
                     <span>Subtotal</span><span className="font-semibold">{formatINR(subtotal)}</span>
                   </div>
@@ -523,8 +653,8 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
                       <span>Discount</span><span className="font-semibold">− {formatINR(discountNum)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between font-bold text-gray-800 border-t border-gray-200 pt-1.5">
-                    <span>Total</span><span className="text-lg">{formatINR(total)}</span>
+                  <div className="flex justify-between font-bold text-gray-800 border-t border-gray-200 pt-1">
+                    <span>Total</span><span className="text-sm">{formatINR(total)}</span>
                   </div>
                   {advanceNum > 0 && (
                     <div className="flex justify-between text-green-600">
@@ -534,23 +664,30 @@ function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
                   <div className="flex justify-between text-orange-600 font-bold">
                     <span>Balance</span><span>{formatINR(balance)}</span>
                   </div>
-                  <div className="flex justify-between text-purple-600 text-xs border-t border-gray-200 pt-1.5">
+                  <div className="flex justify-between text-purple-600 text-[10px] border-t border-gray-200 pt-1">
                     <span>Margin ({total > 0 ? Math.round((profit / total) * 100) : 0}%)</span>
                     <span className="font-bold">{formatINR(profit)}</span>
                   </div>
                 </div>
 
-                {/* Book + Invoice button */}
                 <button onClick={handlePrintInvoice} disabled={items.length === 0}
-                  className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold py-3.5 rounded-2xl transition text-sm flex items-center justify-center gap-2">
+                  className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold py-3 rounded-2xl transition text-sm flex items-center justify-center gap-2">
                   🎉 Book & Generate Invoice
                 </button>
               </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Custom product modal layered on top */}
+      {showCustomModal && (
+        <CustomProductModal
+          onAdd={addProduct}
+          onClose={() => setShowCustomModal(false)}
+        />
+      )}
+    </>
   );
 }
 
