@@ -477,9 +477,13 @@ export default function AdminPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
+          <a href="/admin/invoice"
+            className="text-xs font-bold px-3 py-2 rounded-xl bg-green-50 text-green-700 hover:bg-green-100 transition-colors border border-green-200">
+            🧾 Invoice
+          </a>
           <a href="/admin/leads"
             className="text-xs font-bold px-3 py-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors border border-blue-200">
-            📊 Leads CRM
+            📊 CRM
           </a>
           {(tab === 'add' || editingProduct) && (
             <button onClick={handleSubmit} disabled={saving}
