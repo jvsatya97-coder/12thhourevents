@@ -67,9 +67,9 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
     if (initialProducts && initialProducts.length > 0) {
       // Server already fetched — use directly, no network call needed
       hydrate(initialProducts);
-    } else {
-      fetchProducts().then(hydrate);
+      return; // skip client fetch entirely when SSR data is available
     }
+    fetchProducts().then(hydrate);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat]);
 
@@ -136,25 +136,27 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
         <div className="mb-5">
           {/* Sub-category chips + sort button row */}
           <div className="flex items-center gap-2 mb-0">
-            {/* Sub chips — scrollable */}
-            <div className="flex gap-2 overflow-x-auto flex-1 pb-1" style={{ scrollbarWidth: 'none' }}>
-              {subs.map(sub => (
-                <button
-                  key={sub}
-                  onClick={() => setActiveSub(sub)}
-                  className={`flex-none px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                    activeSub === sub
-                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm'
-                      : 'bg-white border border-gray-200 text-gray-600 hover:border-orange-300 hover:text-orange-600'
-                  }`}
-                >
-                  {sub}
-                </button>
-              ))}
-            </div>
+            {/* Sub chips — scrollable (only if more than just "All") */}
+            {subs.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto flex-1 pb-1" style={{ scrollbarWidth: 'none' }}>
+                {subs.map(sub => (
+                  <button
+                    key={sub}
+                    onClick={() => setActiveSub(sub)}
+                    className={`flex-none px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                      activeSub === sub
+                        ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm'
+                        : 'bg-white border border-gray-200 text-gray-600 hover:border-orange-300 hover:text-orange-600'
+                    }`}
+                  >
+                    {sub}
+                  </button>
+                ))}
+              </div>
+            )}
 
-            {/* Sort dropdown */}
-            <div className="relative flex-none" ref={sortRef}>
+            {/* Sort dropdown — always visible when showFilters=true */}
+            <div className={`relative flex-none ${subs.length <= 1 ? 'ml-auto' : ''}`} ref={sortRef}>
               <button
                 onClick={() => setShowSortMenu(v => !v)}
                 className="flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold border transition whitespace-nowrap bg-orange-500 border-orange-500 text-white hover:bg-orange-600 shadow-sm"
