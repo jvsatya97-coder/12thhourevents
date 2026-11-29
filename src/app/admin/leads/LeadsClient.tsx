@@ -145,6 +145,415 @@ function createLeadInSheet(url: string, payload: Record<string, string>): Promis
   });
 }
 
+// ── Product catalog ───────────────────────────────────────────────────────────
+type Product = { id: string; name: string; price: number; vendorPrice: number; description: string; category: string };
+type BookingItem = { product: Product; qty: number; customPrice: number; vendorPrice: number };
+
+const PRODUCT_CATALOG: Product[] = [
+  // Decoration
+  { id: 'D01', name: 'Birthday Decoration - Basic',    price: 2499, vendorPrice: 1200, description: 'Balloon bouquet, number foils, happy birthday banner, table setup. Suitable for home parties up to 20 guests.', category: 'Decoration' },
+  { id: 'D02', name: 'Birthday Decoration - Standard', price: 3999, vendorPrice: 1800, description: 'Balloon arch, theme backdrop, table setup, fairy lights, centerpieces. Up to 30 guests.', category: 'Decoration' },
+  { id: 'D03', name: 'Birthday Decoration - Premium',  price: 5999, vendorPrice: 2800, description: 'Full theme decoration with custom backdrop, balloon columns, floral arrangement, LED lights. Up to 50 guests.', category: 'Decoration' },
+  { id: 'D04', name: 'Birthday Decoration - Luxury',   price: 9999, vendorPrice: 4500, description: 'Premium full-venue setup, custom props, luxury florals, neon signs, photography spots. 50+ guests.', category: 'Decoration' },
+  { id: 'D05', name: 'Anniversary Decoration - Romantic', price: 3499, vendorPrice: 1500, description: 'Rose petals, candles, fairy lights, heart-shaped balloon arrangement, petal pathway.', category: 'Decoration' },
+  { id: 'D06', name: 'Baby Shower Decoration',         price: 4499, vendorPrice: 2000, description: 'Pastel balloon arch, floral backdrop, gender reveal setup, welcome board.', category: 'Decoration' },
+  { id: 'D07', name: 'Welcome Baby Decoration',        price: 3999, vendorPrice: 1800, description: 'Balloon bouquets, welcome baby banner, photo props, crib decoration.', category: 'Decoration' },
+  { id: 'D08', name: 'Balloon Arch',                   price: 1999, vendorPrice: 900,  description: 'Organic balloon arch in custom colors. 6–8 feet wide. Perfect photo backdrop.', category: 'Decoration' },
+  { id: 'D09', name: 'Theme Decoration - Custom',      price: 7999, vendorPrice: 3500, description: 'Fully customized theme decoration. Unicorn, superheroes, Frozen, etc. Includes backdrop, props, balloons.', category: 'Decoration' },
+  { id: 'D10', name: 'Bachelorette Decoration',        price: 4999, vendorPrice: 2200, description: 'Chic bachelorette setup with sash, balloons, neon sign, photo props, table decor.', category: 'Decoration' },
+  // Activities
+  { id: 'A01', name: 'Magician',         price: 2999, vendorPrice: 1500, description: '30–45 min interactive magic show. Perfect for kids & families. Up to 40 guests.', category: 'Activities' },
+  { id: 'A02', name: 'Tattoo Artist',    price: 1599, vendorPrice: 700,  description: 'Professional temporary tattoo artist for 3 hours. Up to 30 guests. Non-toxic ink.', category: 'Activities' },
+  { id: 'A03', name: 'Mascot',           price: 3499, vendorPrice: 1500, description: 'Dressed mascot character (Mickey, Minnie, or theme of choice). 1 hour. Great for photos.', category: 'Activities' },
+  { id: 'A04', name: 'Pottery',          price: 4999, vendorPrice: 2200, description: 'Interactive pottery session for kids. Clay, tools, and expert guidance included.', category: 'Activities' },
+  { id: 'A05', name: 'Nail Art',         price: 4299, vendorPrice: 1800, description: 'Professional nail art station. Up to 15 guests. Includes nail polish, stickers, art.', category: 'Activities' },
+  { id: 'A06', name: 'Key Chain Making', price: 4000, vendorPrice: 1800, description: 'DIY keychain craft activity for kids. Each child makes and takes home their own keychain.', category: 'Activities' },
+  { id: 'A07', name: 'Face Painting',    price: 3499, vendorPrice: 1500, description: 'Professional face painting for kids. 2 hours. 20+ designs available.', category: 'Activities' },
+  { id: 'A08', name: 'Balloon Modeling', price: 2999, vendorPrice: 1200, description: 'Balloon modeling artist makes custom balloon animals and shapes for each child.', category: 'Activities' },
+  { id: 'A09', name: 'Caricature Artist', price: 4999, vendorPrice: 2200, description: 'Live caricature drawing for guests. Each guest gets a personalized portrait to take home.', category: 'Activities' },
+  { id: 'A10', name: 'Bounce House',     price: 5999, vendorPrice: 2800, description: 'Inflatable bounce house / trampoline for kids. 4-hour rental including setup.', category: 'Activities' },
+  // Food & Beverages
+  { id: 'F01', name: 'Cotton Candy',     price: 3699, vendorPrice: 1500, description: 'Cotton candy machine with attendant. 2 hours. Unlimited servings for guests.', category: 'Food' },
+  { id: 'F02', name: 'Popcorn Machine',  price: 4799, vendorPrice: 2000, description: 'Commercial popcorn machine with attendant. 2 hours. Butter and caramel flavors.', category: 'Food' },
+  { id: 'F03', name: 'Chocolate Fountain', price: 5999, vendorPrice: 2500, description: 'Chocolate fountain with dipping items (strawberries, marshmallows, biscuits). 2 hours.', category: 'Food' },
+  { id: 'F04', name: 'Sweet Corn Counter', price: 3499, vendorPrice: 1500, description: 'Sweet corn stall with 3 flavors. Attendant included. Up to 50 servings.', category: 'Food' },
+  // Photography
+  { id: 'P01', name: 'Photography - 2hr',  price: 4999, vendorPrice: 2500, description: 'Professional event photographer for 2 hours. 50+ edited digital photos delivered.', category: 'Photography' },
+  { id: 'P02', name: 'Photography - 4hr',  price: 7999, vendorPrice: 3800, description: 'Professional event photographer for 4 hours. 100+ edited photos + short video clip.', category: 'Photography' },
+  { id: 'P03', name: 'Photo Booth',         price: 5999, vendorPrice: 2500, description: 'Instant print photo booth with props. Unlimited prints. 3 hours.', category: 'Photography' },
+  // Add-ons
+  { id: 'X01', name: 'Balloon Shooting Game', price: 4299, vendorPrice: 1800, description: 'Balloon shooting game stall. Fun for all ages. Includes prizes for kids.', category: 'Add-on' },
+  { id: 'X02', name: 'Neon Sign (Custom)',    price: 2999, vendorPrice: 1200, description: 'Custom LED neon sign with any name or message. Battery powered. Up to 2 hours rental.', category: 'Add-on' },
+  { id: 'X03', name: 'Fog Machine',           price: 1999, vendorPrice: 800,  description: 'Fog machine for dramatic entry or first birthday cake smash. 1 hour.', category: 'Add-on' },
+  { id: 'X04', name: 'DJ & Sound',            price: 6999, vendorPrice: 3000, description: 'Professional DJ with sound system and lights. 3 hours. Customized playlist.', category: 'Add-on' },
+];
+
+const CATEGORY_COLORS: Record<string, string> = {
+  Decoration: 'bg-pink-50 border-pink-200 text-pink-700',
+  Activities: 'bg-purple-50 border-purple-200 text-purple-700',
+  Food:       'bg-orange-50 border-orange-200 text-orange-700',
+  Photography: 'bg-blue-50 border-blue-200 text-blue-700',
+  'Add-on':   'bg-green-50 border-green-200 text-green-700',
+};
+
+function formatINR(n: number) {
+  return '₹' + n.toLocaleString('en-IN');
+}
+
+// ── Booking Modal ─────────────────────────────────────────────────────────────
+function BookingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
+  const [items, setItems] = useState<BookingItem[]>([]);
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [discount, setDiscount] = useState('');
+  const [advance, setAdvance] = useState('');
+  const [step, setStep] = useState<'build' | 'invoice'>('build');
+  const [invoiceNo] = useState('INV-' + Date.now().toString().slice(-6));
+  const invoiceRef = useRef<HTMLDivElement>(null);
+
+  const categories = ['All', ...Array.from(new Set(PRODUCT_CATALOG.map(p => p.category)))];
+  const filtered = PRODUCT_CATALOG.filter(p => {
+    const matchCat = categoryFilter === 'All' || p.category === categoryFilter;
+    const matchSearch = !search || p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  const addProduct = (p: Product) => {
+    setItems(prev => {
+      const ex = prev.find(i => i.product.id === p.id);
+      if (ex) return prev.map(i => i.product.id === p.id ? { ...i, qty: i.qty + 1 } : i);
+      return [...prev, { product: p, qty: 1, customPrice: p.price, vendorPrice: p.vendorPrice }];
+    });
+  };
+
+  const removeItem = (id: string) => setItems(prev => prev.filter(i => i.product.id !== id));
+  const updateQty = (id: string, qty: number) => setItems(prev => prev.map(i => i.product.id === id ? { ...i, qty: Math.max(1, qty) } : i));
+  const updatePrice = (id: string, price: number) => setItems(prev => prev.map(i => i.product.id === id ? { ...i, customPrice: price } : i));
+  const updateVendor = (id: string, v: number) => setItems(prev => prev.map(i => i.product.id === id ? { ...i, vendorPrice: v } : i));
+
+  const subtotal = items.reduce((s, i) => s + i.customPrice * i.qty, 0);
+  const vendorTotal = items.reduce((s, i) => s + i.vendorPrice * i.qty, 0);
+  const discountNum = parseFloat(discount) || 0;
+  const advanceNum = parseFloat(advance) || 0;
+  const total = subtotal - discountNum;
+  const profit = total - vendorTotal;
+  const balance = total - advanceNum;
+
+  const fmtDate = (d: string) => {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+
+  const handlePrintInvoice = () => {
+    const rows = items.map((item, idx) => `
+      <tr>
+        <td style="padding:10px 12px;color:#9ca3af;font-size:12px;border-bottom:1px solid #f3f4f6">${idx + 1}</td>
+        <td style="padding:10px 12px;color:#374151;border-bottom:1px solid #f3f4f6">
+          <div style="font-weight:600">${item.product.name}</div>
+          <div style="font-size:11px;color:#9ca3af;margin-top:2px">${item.product.description.slice(0, 80)}…</div>
+        </td>
+        <td style="padding:10px 12px;text-align:center;color:#6b7280;border-bottom:1px solid #f3f4f6">${item.qty}</td>
+        <td style="padding:10px 12px;text-align:right;color:#6b7280;border-bottom:1px solid #f3f4f6">${formatINR(item.customPrice)}</td>
+        <td style="padding:10px 12px;text-align:right;font-weight:600;color:#1f2937;border-bottom:1px solid #f3f4f6">${formatINR(item.customPrice * item.qty)}</td>
+      </tr>`).join('');
+    const balColor = balance > 0 ? '#dc2626' : '#16a34a';
+    const balBg = balance > 0 ? '#fef2f2' : '#f0fdf4';
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
+      <title>12HE-Invoice-${lead.name?.replace(/\s+/g, '-')}-${invoiceNo}</title>
+      <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#fff;color:#1f2937}@page{margin:15mm;size:A4}</style>
+    </head><body><div style="max-width:720px;margin:0 auto;background:#fff;">
+      <div style="background:linear-gradient(135deg,#f97316,#ef4444);padding:32px;color:#fff;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div style="font-size:22px;font-weight:800;">🎉 12th Hour Events</div>
+            <div style="font-size:13px;margin-top:4px;color:rgba(255,255,255,0.8);">Premium Party Decoration Experts</div>
+            <div style="font-size:11px;margin-top:10px;color:rgba(255,255,255,0.7);line-height:1.8;">📞 +91 80735 52837<br>📧 12thhourevents@gmail.com<br>🌐 12thhourevents.in</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.7);font-weight:600;">Invoice</div>
+            <div style="font-size:20px;font-weight:800;margin-top:4px;">${invoiceNo}</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.7);margin-top:4px;">Date: ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+          </div>
+        </div>
+      </div>
+      <div style="padding:32px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px;">
+          <div>
+            <div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Bill To</div>
+            <div style="font-size:15px;font-weight:700;">${lead.name || '—'}</div>
+            <div style="font-size:13px;color:#4b5563;margin-top:3px;">📞 ${lead.phone || ''}</div>
+          </div>
+          <div>
+            <div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Event Details</div>
+            ${lead.date ? `<div style="font-size:13px;color:#374151;">📅 ${fmtDate(lead.date)}${lead.timeslot ? `, ${lead.timeslot}` : ''}</div>` : ''}
+            ${lead.city ? `<div style="font-size:13px;color:#374151;margin-top:2px;">📍 ${lead.city}</div>` : ''}
+            ${lead.venue ? `<div style="font-size:12px;color:#6b7280;margin-top:2px;">${lead.venue}</div>` : ''}
+          </div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
+          <thead><tr style="background:#fff7ed;">
+            <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;">#</th>
+            <th style="text-align:left;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;">Description</th>
+            <th style="text-align:center;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;">Qty</th>
+            <th style="text-align:right;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;">Rate</th>
+            <th style="text-align:right;padding:9px 12px;font-size:11px;font-weight:700;color:#c2410c;text-transform:uppercase;">Amount</th>
+          </tr></thead>
+          <tbody>${rows || '<tr><td colspan="5" style="text-align:center;padding:16px;color:#9ca3af;">No items</td></tr>'}</tbody>
+        </table>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:24px;">
+          <div style="width:280px;">
+            <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;border-bottom:1px solid #f3f4f6;">
+              <span style="color:#6b7280;">Subtotal</span><span style="font-weight:600;">${formatINR(subtotal)}</span>
+            </div>
+            ${discountNum > 0 ? `<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;border-bottom:1px solid #f3f4f6;"><span style="color:#6b7280;">Discount</span><span style="font-weight:600;color:#dc2626;">− ${formatINR(discountNum)}</span></div>` : ''}
+            <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;border-bottom:1px solid #f3f4f6;">
+              <span style="color:#6b7280;">Total</span><span style="font-weight:700;font-size:15px;">${formatINR(total)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px;">
+              <span style="color:#6b7280;">Advance Paid</span><span style="font-weight:600;color:#16a34a;">− ${formatINR(advanceNum)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:10px 12px;font-size:15px;font-weight:800;background:${balBg};border-radius:10px;margin-top:4px;">
+              <span style="color:${balColor};">Balance Due</span>
+              <span style="color:${balColor};">${formatINR(Math.abs(balance))}${balance < 0 ? ' (Extra)' : ''}</span>
+            </div>
+          </div>
+        </div>
+        <div style="border-top:1px solid #f3f4f6;padding-top:16px;text-align:center;">
+          <div style="font-size:12px;color:#9ca3af;">Thank you for choosing 12th Hour Events!</div>
+          <div style="font-size:11px;color:#d1d5db;margin-top:4px;">WhatsApp: +91 80735 52837 · 12thhourevents@gmail.com</div>
+          <div style="display:inline-block;background:#fff7ed;color:#ea580c;font-size:11px;font-weight:600;padding:6px 14px;border-radius:999px;margin-top:10px;">🎉 12thhourevents.in</div>
+        </div>
+      </div>
+    </div>
+    <script>window.onload=function(){document.title="12HE-Invoice-${lead.name?.replace(/\s+/g, '-')}-${invoiceNo}";window.print();};</script>
+    </body></html>`;
+    const win = window.open('', '_blank');
+    if (win) { win.document.write(html); win.document.close(); }
+    setStep('invoice');
+  };
+
+  return (
+    <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex flex-col" onClick={onClose}>
+      <div className="relative flex flex-col flex-1 bg-white m-2 sm:m-4 rounded-2xl overflow-hidden shadow-2xl max-h-[96vh]"
+        onClick={e => e.stopPropagation()}>
+
+        {/* Header */}
+        <div className="bg-gray-900 text-white px-5 py-3 flex items-center justify-between flex-shrink-0">
+          <div>
+            <h2 className="font-bold text-base">📋 Quotation — {lead.name || 'Customer'}</h2>
+            <p className="text-xs text-gray-400">{lead.phone} · {lead.city} · {lead.date || 'Date TBD'}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {step === 'invoice' && (
+              <span className="text-xs bg-green-600 text-white px-3 py-1 rounded-full font-bold">✅ Invoice Generated</span>
+            )}
+            <button onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-lg">✕</button>
+          </div>
+        </div>
+
+        <div className="flex flex-1 overflow-hidden min-h-0">
+          {/* LEFT — Product catalog */}
+          <div className="w-1/2 border-r border-gray-200 flex flex-col overflow-hidden">
+            {/* Search + category tabs */}
+            <div className="p-3 border-b border-gray-100 space-y-2 flex-shrink-0">
+              <input value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="🔍 Search Products…"
+                className="w-full border border-gray-200 rounded-xl px-4 py-2 text-sm outline-none focus:border-orange-400" />
+              <div className="flex gap-1 flex-wrap">
+                {categories.map(c => (
+                  <button key={c} onClick={() => setCategoryFilter(c)}
+                    className={`text-xs px-2.5 py-1 rounded-full border font-semibold transition ${
+                      categoryFilter === c
+                        ? 'bg-orange-500 border-orange-500 text-white'
+                        : 'border-gray-200 text-gray-500 hover:border-orange-300'
+                    }`}>{c}</button>
+                ))}
+              </div>
+            </div>
+            {/* Product grid */}
+            <div className="overflow-y-auto flex-1 p-3">
+              <div className="grid grid-cols-2 gap-3">
+                {filtered.map(p => {
+                  const inCart = items.find(i => i.product.id === p.id);
+                  const catCls = CATEGORY_COLORS[p.category] || 'bg-gray-50 border-gray-200 text-gray-700';
+                  return (
+                    <div key={p.id} onClick={() => addProduct(p)}
+                      className={`relative rounded-xl border-2 p-3 cursor-pointer transition hover:shadow-md hover:scale-[1.02] ${
+                        inCart ? 'border-orange-400 bg-orange-50 shadow-md' : 'border-gray-200 bg-white hover:border-orange-300'
+                      }`}>
+                      {inCart && (
+                        <span className="absolute top-2 right-2 bg-orange-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                          {inCart.qty}
+                        </span>
+                      )}
+                      <span className={`text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border ${catCls} mb-1.5 inline-block`}>
+                        {p.category}
+                      </span>
+                      <p className="text-xs font-bold text-gray-800 leading-tight">{p.name}</p>
+                      <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{p.description}</p>
+                      <p className="text-sm font-bold text-orange-600 mt-1.5">{formatINR(p.price)}</p>
+                      {!inCart && (
+                        <p className="text-[9px] text-gray-400 mt-0.5">Click to add →</p>
+                      )}
+                    </div>
+                  );
+                })}
+                {filtered.length === 0 && (
+                  <div className="col-span-2 text-center py-8 text-gray-400">
+                    <p className="text-3xl mb-2">🔍</p>
+                    <p className="text-sm">No products found</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT — Lead Details + Line items */}
+          <div className="w-1/2 flex flex-col overflow-hidden">
+            {/* Lead detail summary */}
+            <div className="bg-blue-50 border-b border-blue-100 px-4 py-3 flex-shrink-0">
+              <p className="text-[10px] font-bold text-blue-600 uppercase tracking-wide mb-1">Lead Details</p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-gray-700">
+                <span><b>Customer:</b> {lead.name || '—'}</span>
+                <span><b>Phone:</b> {lead.phone || '—'}</span>
+                <span><b>City:</b> {lead.city || '—'}</span>
+                <span><b>Package:</b> {lead.product || '—'}</span>
+                <span><b>Date:</b> {lead.date || '—'}</span>
+                <span><b>Time:</b> {lead.timeslot || '—'}</span>
+                {lead.venue && <span className="col-span-2"><b>Venue:</b> {lead.venue}</span>}
+              </div>
+            </div>
+
+            {/* Items table */}
+            <div className="flex-1 overflow-y-auto">
+              {items.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-gray-300 py-10">
+                  <p className="text-5xl mb-3">🛒</p>
+                  <p className="font-semibold text-gray-400">No products added yet</p>
+                  <p className="text-xs text-gray-300 mt-1">Click products on the left to add them</p>
+                </div>
+              ) : (
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-gray-100 text-gray-500 font-semibold uppercase text-[10px] tracking-wide">
+                      <th className="px-3 py-2 text-left">Product</th>
+                      <th className="px-2 py-2 text-center w-16">Qty</th>
+                      <th className="px-2 py-2 text-right w-20">Price</th>
+                      <th className="px-2 py-2 text-right w-20">V-Price</th>
+                      <th className="px-2 py-2 text-right w-20">Total</th>
+                      <th className="px-2 py-2 w-6"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map(item => (
+                      <tr key={item.product.id} className="border-b border-gray-100 hover:bg-gray-50">
+                        <td className="px-3 py-2">
+                          <p className="font-semibold text-gray-800 leading-tight">{item.product.name}</p>
+                          <p className="text-[10px] text-gray-400 truncate max-w-[140px]">{item.product.id}</p>
+                        </td>
+                        <td className="px-2 py-2 text-center">
+                          <input type="number" min={1} value={item.qty}
+                            onChange={e => updateQty(item.product.id, parseInt(e.target.value) || 1)}
+                            className="w-12 text-center border border-gray-200 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-orange-400" />
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          <input type="number" min={0} value={item.customPrice}
+                            onChange={e => updatePrice(item.product.id, parseFloat(e.target.value) || 0)}
+                            className="w-20 text-right border border-gray-200 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-orange-400" />
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          <input type="number" min={0} value={item.vendorPrice}
+                            onChange={e => updateVendor(item.product.id, parseFloat(e.target.value) || 0)}
+                            className="w-20 text-right border border-gray-200 rounded px-1 py-0.5 text-xs focus:outline-none focus:border-orange-400 text-gray-400" />
+                        </td>
+                        <td className="px-2 py-2 text-right font-bold text-gray-700">
+                          {formatINR(item.customPrice * item.qty)}
+                        </td>
+                        <td className="px-2 py-2">
+                          <button onClick={() => removeItem(item.product.id)}
+                            className="w-5 h-5 flex items-center justify-center rounded-full bg-red-100 hover:bg-red-200 text-red-500 font-bold text-[10px]">✕</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-gray-50">
+                      <td colSpan={4} className="px-3 py-2 text-right text-xs text-gray-500 font-semibold">V-Total:</td>
+                      <td className="px-2 py-2 text-right text-xs text-gray-500 font-bold">{formatINR(vendorTotal)}</td>
+                      <td />
+                    </tr>
+                    <tr className="bg-gray-50">
+                      <td colSpan={4} className="px-3 py-1 text-right text-xs text-gray-500 font-semibold">Subtotal:</td>
+                      <td className="px-2 py-1 text-right text-sm font-bold text-gray-700">{formatINR(subtotal)}</td>
+                      <td />
+                    </tr>
+                  </tfoot>
+                </table>
+              )}
+            </div>
+
+            {/* Footer — discount, advance, totals, book button */}
+            {items.length > 0 && (
+              <div className="border-t border-gray-200 p-4 space-y-3 flex-shrink-0 bg-white">
+                {/* Discount + Advance */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Discount (₹)</label>
+                    <div className="flex gap-1 mt-1">
+                      <input type="number" min={0} value={discount} onChange={e => setDiscount(e.target.value)}
+                        placeholder="0" className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-orange-400" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Advance (₹)</label>
+                    <div className="flex gap-1 mt-1">
+                      <input type="number" min={0} value={advance} onChange={e => setAdvance(e.target.value)}
+                        placeholder="0" className="flex-1 border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-orange-400" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Totals summary */}
+                <div className="bg-gray-50 rounded-xl px-4 py-3 space-y-1.5 text-sm">
+                  <div className="flex justify-between text-gray-500">
+                    <span>Subtotal</span><span className="font-semibold">{formatINR(subtotal)}</span>
+                  </div>
+                  {discountNum > 0 && (
+                    <div className="flex justify-between text-red-600">
+                      <span>Discount</span><span className="font-semibold">− {formatINR(discountNum)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-bold text-gray-800 border-t border-gray-200 pt-1.5">
+                    <span>Total</span><span className="text-lg">{formatINR(total)}</span>
+                  </div>
+                  {advanceNum > 0 && (
+                    <div className="flex justify-between text-green-600">
+                      <span>Advance</span><span className="font-semibold">− {formatINR(advanceNum)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-orange-600 font-bold">
+                    <span>Balance</span><span>{formatINR(balance)}</span>
+                  </div>
+                  <div className="flex justify-between text-purple-600 text-xs border-t border-gray-200 pt-1.5">
+                    <span>Margin ({total > 0 ? Math.round((profit / total) * 100) : 0}%)</span>
+                    <span className="font-bold">{formatINR(profit)}</span>
+                  </div>
+                </div>
+
+                {/* Book + Invoice button */}
+                <button onClick={handlePrintInvoice} disabled={items.length === 0}
+                  className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold py-3.5 rounded-2xl transition text-sm flex items-center justify-center gap-2">
+                  🎉 Book & Generate Invoice
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Create Lead Modal ─────────────────────────────────────────────────────────
 function CreateLeadModal({ agents, onClose, onCreated }: {
   agents: string[];
@@ -390,12 +799,13 @@ function LeadsCRM() {
   const [agents, setAgents]         = useState<string[]>(DEFAULT_AGENTS);
   const [page, setPage]             = useState<'crm' | 'team'>('crm');
   const [showCreate, setShowCreate] = useState(false);
+  const [bookingLead, setBookingLead] = useState<Lead | null>(null);
 
   // Cancel modal state
   const [cancelTarget, setCancelTarget] = useState<Lead | null>(null);
 
   // Filters
-  const [filterStatus,     setFilterStatus]     = useState('all');
+  const [filterStatus,     setFilterStatus]     = useState('initiations');
   const [filterAgent,      setFilterAgent]       = useState('all');
   const [filterSource,     setFilterSource]      = useState<'all' | SourceType>('all');
   const [filterFollowFrom, setFilterFollowFrom] = useState('');
@@ -871,6 +1281,11 @@ function LeadsCRM() {
                               className="w-full text-xs font-semibold border border-black/10 bg-white/70 hover:bg-white py-1.5 rounded-lg transition">
                               View Details
                             </button>
+                            {/* Book Now */}
+                            <button onClick={() => setBookingLead(lead)}
+                              className="w-full text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white py-1.5 rounded-lg transition">
+                              📋 Book Now
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -903,7 +1318,8 @@ function LeadsCRM() {
           saving={savingRow === selected.row}
           onUpdate={(f, v) => updateLead(selected, f, v)}
           onStatusChange={handleStatusChange}
-          onClose={() => setSelected(null)} />
+          onClose={() => setSelected(null)}
+          onBook={l => { setSelected(null); setBookingLead(l); }} />
       )}
 
       {/* Cancel reason modal */}
@@ -920,16 +1336,22 @@ function LeadsCRM() {
           onClose={() => setShowCreate(false)}
           onCreated={() => { loadLeads(false); }} />
       )}
+
+      {/* Booking / Quotation modal */}
+      {bookingLead && (
+        <BookingModal lead={bookingLead} onClose={() => setBookingLead(null)} />
+      )}
     </div>
   );
 }
 
 // ── Detail Drawer ─────────────────────────────────────────────────────────────
-function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose }: {
+function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose, onBook }: {
   lead: Lead; agents: string[]; saving: boolean;
   onUpdate: (f: keyof Lead, v: string) => void;
   onStatusChange: (lead: Lead, s: string) => void;
   onClose: () => void;
+  onBook: (lead: Lead) => void;
 }) {
   const st = (lead.status || 'initiations').toLowerCase().replace(/[^a-z]/g, '');
   const meta = sMeta(st);
@@ -1093,6 +1515,12 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose }:
               💬 WhatsApp
             </a>
           </div>
+
+          {/* Book Now CTA */}
+          <button onClick={() => { onClose(); onBook(lead); }}
+            className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-2xl transition text-sm flex items-center justify-center gap-2">
+            📋 Book Now — Create Quotation & Invoice
+          </button>
         </div>
       </div>
     </div>
