@@ -12,20 +12,18 @@ export default function HomeHero() {
 
   return (
     <section className="relative text-white overflow-hidden" style={{ minHeight: '520px' }}>
-      {/* Background photo — use <img> tag so browser can prioritise LCP */}
-      <div className="absolute inset-0 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=1400&q=70"
-          alt=""
-          aria-hidden="true"
-          className="w-full h-full object-cover object-center"
-          fetchPriority="high"
-          decoding="async"
-        />
+      {/* CSS gradient background — no external image request, renders instantly */}
+      <div className="absolute inset-0" style={{
+        background: 'linear-gradient(135deg, #1a0a2e 0%, #2d1246 25%, #0f1b3d 50%, #1a0a2e 75%, #2d0f1f 100%)',
+      }} />
+      {/* Decorative bokeh circles for depth */}
+      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div style={{ position:'absolute', width:400, height:400, borderRadius:'50%', background:'radial-gradient(circle, rgba(255,107,0,0.18) 0%, transparent 70%)', top:'-10%', left:'-5%' }} />
+        <div style={{ position:'absolute', width:300, height:300, borderRadius:'50%', background:'radial-gradient(circle, rgba(255,60,120,0.15) 0%, transparent 70%)', top:'20%', right:'10%' }} />
+        <div style={{ position:'absolute', width:200, height:200, borderRadius:'50%', background:'radial-gradient(circle, rgba(255,152,0,0.12) 0%, transparent 70%)', bottom:'10%', left:'30%' }} />
       </div>
-      {/* Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/55 to-black/80" />
+      {/* Overlay for text contrast */}
+      <div className="absolute inset-0 bg-black/30" />
 
       <div className="relative z-10 max-w-4xl mx-auto px-4 py-14 md:py-24 text-center">
         {/* Badge */}
