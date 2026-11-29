@@ -275,11 +275,85 @@ export function getStoredUtm(): Record<string, string> {
   return result;
 }
 
-export async function submitLead(data: Record<string, string>) {
+/** JSONP helper — returns a promise that resolves with the parsed response or rejects on timeout/error */
+function jsonp(url: string, params: Record<string, string>, timeoutMs = 8000): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const cbName = `_cb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    let done = false;
+
+    const cleanup = () => {
+      done = true;
+      delete (window as Record<string, unknown>)[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    };
+
+    (window as Record<string, unknown>)[cbName] = (data: Record<string, unknown>) => {
+      cleanup();
+      resolve(data);
+    };
+
+    const timer = setTimeout(() => {
+      if (!done) { cleanup(); reject(new Error('timeout')); }
+    }, timeoutMs);
+
+    script.onerror = () => {
+      clearTimeout(timer);
+      cleanup();
+      reject(new Error('script_error'));
+    };
+
+    const qs = new URLSearchParams({ ...params, callback: cbName }).toString();
+    script.src = `${url}?${qs}`;
+    document.head.appendChild(script);
+  });
+}
+
+/** Save lead to localStorage as a backup in case GAS fails */
+function backupLeadLocally(payload: Record<string, string>) {
+  try {
+    const key = 'pending_leads';
+    const existing = JSON.parse(localStorage.getItem(key) || '[]');
+    existing.push({ ...payload, _savedAt: new Date().toISOString() });
+    localStorage.setItem(key, JSON.stringify(existing));
+  } catch { /* storage unavailable */ }
+}
+
+/** Retry JSONP up to `attempts` times */
+async function submitWithRetry(url: string, payload: Record<string, string>, attempts = 3): Promise<boolean> {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await jsonp(url, payload, 8000);
+      if (res && res.ok !== false) return true;
+    } catch {
+      if (i < attempts - 1) await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+  return false;
+}
+
+export async function submitLead(data: Record<string, string>): Promise<{ ok: boolean }> {
   // Merge UTM data so every lead carries its traffic source
   const utms = getStoredUtm();
   const payload = { ...data, ...utms };
-  try { await fetch(`${LEADS_URL}?${new URLSearchParams(payload).toString()}&callback=_`, { mode: 'no-cors' }); } catch { }
+
+  // Always backup locally first so we never lose data
+  backupLeadLocally(payload);
+
+  const ok = await submitWithRetry(LEADS_URL, payload, 3);
+
+  if (ok) {
+    // Clear this lead from local backup on success
+    try {
+      const key = 'pending_leads';
+      const existing: Record<string, string>[] = JSON.parse(localStorage.getItem(key) || '[]');
+      // Remove entries matching this phone+name
+      const filtered = existing.filter(l => !(l.phone === payload.phone && l.name === payload.name));
+      localStorage.setItem(key, JSON.stringify(filtered));
+    } catch { /* ignore */ }
+  }
+
+  return { ok };
 }
 
 export function openWhatsApp(msg: string) {

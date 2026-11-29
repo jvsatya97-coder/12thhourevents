@@ -40,6 +40,7 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
     notes: '',
   });
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [mounted, setMounted] = useState(false);
   const softCapturedRef = useRef(false);
@@ -63,7 +64,11 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
       ...utms,
     };
     try {
-      fetch(`${LEADS_URL}?${new URLSearchParams(payload).toString()}&callback=_`, { mode: 'no-cors' });
+      const script = document.createElement('script');
+      const cb = `_sc_${Date.now()}`;
+      (window as Record<string, unknown>)[cb] = () => { delete (window as Record<string, unknown>)[cb]; if (script.parentNode) script.parentNode.removeChild(script); };
+      script.src = `${LEADS_URL}?${new URLSearchParams({ ...payload, callback: cb }).toString()}`;
+      document.head.appendChild(script);
     } catch { /* silent */ }
   };
 
@@ -104,7 +109,7 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
       source: isEnquiry ? 'enquire' : 'book',
     });
 
-    await submitLead({
+    const result = await submitLead({
       name: form.name,
       phone: form.phone,
       date: form.date,
@@ -116,6 +121,11 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
       notes: form.notes,
       source: isEnquiry ? 'enquiry' : 'website',
     });
+
+    if (!result.ok) {
+      // Lead saved locally as backup — still open WhatsApp so user isn't blocked
+      setSubmitError(true);
+    }
 
     // Open WhatsApp with all details
     const intro = isEnquiry
@@ -136,7 +146,12 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
         <div className="text-5xl mb-3">{isEnquiry ? '💬' : '🎉'}</div>
         <h2 className="text-xl font-extrabold text-gray-800 mb-2">{isEnquiry ? 'Enquiry Sent!' : 'Booking Requested!'}</h2>
         <p className="text-gray-500 text-sm mb-1">Our team will contact you soon.</p>
-        <p className="text-gray-400 text-xs mb-6">Also check WhatsApp — we just sent you the details.</p>
+        <p className="text-gray-400 text-xs mb-3">Also check WhatsApp — we just sent you the details.</p>
+        {submitError && (
+          <p className="text-amber-600 text-xs mb-3 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            ⚠️ Your details were saved locally. Please also confirm via WhatsApp so we don&apos;t miss your booking.
+          </p>
+        )}
         <button onClick={onClose} className="btn-pink w-full justify-center">Done</button>
       </div>
     </div>,
