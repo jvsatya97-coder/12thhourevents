@@ -42,7 +42,7 @@ function getLeadsFromSheet(url: string): Promise<Lead[]> {
       delete (window as any)[cb]; document.head.removeChild(script); resolve(data?.leads || []);
     };
     const script = document.createElement('script');
-    script.src = `${url}?action=getLeads&callback=${cb}`;
+    script.src = `${url}?action=getLeads&callback=${cb}&t=${Date.now()}`;
     script.onerror = () => { delete (window as any)[cb]; resolve([]); };
     document.head.appendChild(script);
   });
