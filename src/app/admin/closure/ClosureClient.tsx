@@ -111,13 +111,9 @@ function ClosureReport() {
   const [search, setSearch] = useState('');
   const [pageSize, setPageSize] = useState(50);
 
-  // Default: all time so no bookings are hidden by date range
-  const today = new Date();
-  const lastOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().slice(0, 10);
-
   const [filterCity, setFilterCity] = useState('All City');
   const [filterDateFrom, setFilterDateFrom] = useState('');   // empty = no lower bound
-  const [filterDateTo, setFilterDateTo] = useState(lastOfMonth);
+  const [filterDateTo, setFilterDateTo] = useState('');       // empty = no upper bound
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterAgent, setFilterAgent] = useState('all');
   const [reportType, setReportType] = useState<'closure' | 'revenue' | 'leadwise'>('closure');
@@ -287,7 +283,7 @@ function ClosureReport() {
   const resetFilters = () => {
     setFilterCity('All City');
     setFilterDateFrom('');
-    setFilterDateTo(lastOfMonth);
+    setFilterDateTo('');
     setFilterStatus('all');
     setFilterAgent('all');
   };
