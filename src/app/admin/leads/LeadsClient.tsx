@@ -41,7 +41,9 @@ const CANCEL_REASONS = [
 ];
 
 function sMeta(s: string) {
-  return STATUS_META[(s || 'initiations').toLowerCase().replace(/[^a-z]/g, '')] || STATUS_META['initiations'];
+  const v = (s || '').toLowerCase().replace(/[^a-z]/g, '');
+  const key = (!v || v === 'new') ? 'initiations' : v;
+  return STATUS_META[key] || STATUS_META['initiations'];
 }
 
 // ── Source helpers ────────────────────────────────────────────────────────────
@@ -1095,7 +1097,11 @@ function LeadsCRM() {
   }, [cancelTarget, updateLead]);
 
   // Normalise status key for comparison
-  const normStatus = (s: string) => (s || 'initiations').toLowerCase().replace(/[^a-z]/g, '');
+  const normStatus = (s: string) => {
+    const v = (s || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!v || v === 'new') return 'initiations'; // "New" from sheet = Initiations
+    return v;
+  };
 
   // Source-level counts for the filter bar
   const sourceCounts: Record<string, number> = { all: leads.length };
@@ -1648,7 +1654,8 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose, o
   onClose: () => void;
   onBook: (lead: Lead) => void;
 }) {
-  const st = (lead.status || 'initiations').toLowerCase().replace(/[^a-z]/g, '');
+  const _sv = (lead.status || '').toLowerCase().replace(/[^a-z]/g, '');
+  const st = (!_sv || _sv === 'new') ? 'initiations' : _sv;
   const meta = sMeta(st);
   const mapLink = mapsUrl(lead.venue, lead.city);
   const srcType = parseSource(lead.source);
