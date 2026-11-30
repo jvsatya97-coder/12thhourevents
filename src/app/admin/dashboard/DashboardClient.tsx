@@ -44,7 +44,9 @@ function getLeadsFromSheet(url: string): Promise<Lead[]> {
 }
 
 function normStatus(s: string) {
-  return (s || 'initiations').toLowerCase().replace(/[^a-z]/g, '');
+  const v = (s || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!v || v === 'new') return 'initiations';
+  return v;
 }
 
 function parseSource(source: string) {
@@ -173,11 +175,8 @@ function Dashboard() {
     const initiations = filtered.filter(l => normStatus(l.status) === 'initiations').length;
     const followups = filtered.filter(l => normStatus(l.status) === 'followups').length;
     const cancelled = filtered.filter(l => normStatus(l.status) === 'cancelled').length;
-    // "booked" = not initiations, not cancelled (confirmed / done / followup treated as in-pipeline)
-    const booked = filtered.filter(l => {
-      const st = normStatus(l.status);
-      return st !== 'cancelled';
-    }).length;
+    // "booked" = only leads with status explicitly set to 'booked'
+    const booked = filtered.filter(l => normStatus(l.status) === 'booked').length;
 
     // Revenue
     let totalAmount = 0;
@@ -315,7 +314,7 @@ function Dashboard() {
           <div>
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">💰 Revenue & Bookings</p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <Tile icon="✅" label="Bookings (non-cancelled)" value={fmt(stats.booked)} sub={`${stats.convRate}% conv. rate`} bg="bg-green-50 border-green-100" text="text-green-700" />
+              <Tile icon="✅" label="Bookings" value={fmt(stats.booked)} sub={`${stats.convRate}% conv. rate`} bg="bg-green-50 border-green-100" text="text-green-700" />
               <Tile icon="💰" label="Total Revenue" value={stats.totalAmount > 0 ? fmtRs(stats.totalAmount) : '—'} sub="From amount field" bg="bg-emerald-50 border-emerald-100" text="text-emerald-700" />
               <Tile icon="🏭" label="Vendor Amount" value={stats.totalVendor > 0 ? fmtRs(stats.totalVendor) : '—'} sub="Paid to vendors" bg="bg-orange-50 border-orange-100" text="text-orange-600" />
               <Tile icon="💚" label="Profit" value={stats.profit > 0 ? fmtRs(stats.profit) : '—'} sub="Revenue − Vendor" bg={stats.profit > 0 ? 'bg-green-100 border-green-200' : 'bg-gray-50 border-gray-100'} text={stats.profit > 0 ? 'text-green-800' : 'text-gray-500'} />

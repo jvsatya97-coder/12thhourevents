@@ -111,13 +111,12 @@ function ClosureReport() {
   const [search, setSearch] = useState('');
   const [pageSize, setPageSize] = useState(50);
 
-  // Default: last 3 months so recently-booked leads from older submissions show up
+  // Default: all time so no bookings are hidden by date range
   const today = new Date();
-  const threeMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1).toISOString().slice(0, 10);
   const lastOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().slice(0, 10);
 
   const [filterCity, setFilterCity] = useState('All City');
-  const [filterDateFrom, setFilterDateFrom] = useState(threeMonthsAgo);
+  const [filterDateFrom, setFilterDateFrom] = useState('');   // empty = no lower bound
   const [filterDateTo, setFilterDateTo] = useState(lastOfMonth);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterAgent, setFilterAgent] = useState('all');
@@ -287,7 +286,7 @@ function ClosureReport() {
 
   const resetFilters = () => {
     setFilterCity('All City');
-    setFilterDateFrom(threeMonthsAgo);
+    setFilterDateFrom('');
     setFilterDateTo(lastOfMonth);
     setFilterStatus('all');
     setFilterAgent('all');
