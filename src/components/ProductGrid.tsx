@@ -129,16 +129,40 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
   );
 
   if (!products.length) return (
-    <div className="text-center py-10">
-      <p className="text-gray-500 mb-3">No packages found{activeSub !== 'All' ? ` for "${activeSub}"` : ''}.</p>
-      {activeSub !== 'All' && (
-        <button onClick={() => setActiveSub('All')} className="text-orange-500 text-sm font-medium mr-4">
-          ← Show all
-        </button>
-      )}
-      <a href="https://wa.me/918073552837" className="text-orange-600 underline text-sm">
-        Contact us for a custom quote →
-      </a>
+    <div>
+      {(showFilters || alwaysShowSort) && (() => {
+        const hasActive = activeSub !== 'All' || activeSort !== 'featured' || priceRange !== 0 || decorFilter !== 'all';
+        return (
+          <div className="mb-5 bg-white border border-gray-200 rounded-2xl p-3 space-y-3">
+            <div>
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wide mb-1.5">Sort By</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(SORT_LABELS) as SortKey[]).filter(k => k !== 'name_asc').map(key => (
+                  <button key={key} onClick={() => setActiveSort(key)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${activeSort === key ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300 hover:text-orange-600'}`}>
+                    {SORT_LABELS[key].replace(/^[^\s]+\s/, '')}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {hasActive && (
+              <button onClick={() => { setActiveSub('All'); setActiveSort('featured'); setPriceRange(0); setDecorFilter('all'); }}
+                className="text-xs text-orange-500 font-semibold hover:underline">✕ Clear filters</button>
+            )}
+          </div>
+        );
+      })()}
+      <div className="text-center py-10">
+        <p className="text-gray-500 mb-3">No packages found{activeSub !== 'All' ? ` for "${activeSub}"` : ''}.</p>
+        {activeSub !== 'All' && (
+          <button onClick={() => setActiveSub('All')} className="text-orange-500 text-sm font-medium mr-4">
+            ← Show all
+          </button>
+        )}
+        <a href="https://wa.me/918073552837" className="text-orange-600 underline text-sm">
+          Contact us for a custom quote →
+        </a>
+      </div>
     </div>
   );
 
