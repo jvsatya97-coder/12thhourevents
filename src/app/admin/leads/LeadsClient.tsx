@@ -53,7 +53,7 @@ function parseSource(source: string): SourceType {
   if (s.includes('google') || s.includes('cpc') || s.includes('gclid')) return 'google';
   if (s.includes('whatsapp') || s === 'enquiry') return 'whatsapp';
   if (s.includes('social') || s.includes('instagram') || s.includes('facebook') || s.includes('meta')) return 'social';
-  if (s === 'website' || s === 'direct') return 'direct';
+  if (s === 'website' || s === 'direct' || s === 'product_page' || s === 'enquiry') return 'direct';
   return 'other';
 }
 
@@ -61,7 +61,7 @@ const SOURCE_META: Record<SourceType, { label: string; badge: string; text: stri
   'google':       { label: 'Google Ads', badge: '#dbeafe', text: '#1d4ed8', emoji: '🔍' },
   'whatsapp':     { label: 'WhatsApp',   badge: '#d1fae5', text: '#065f46', emoji: '💬' },
   'soft-capture': { label: 'Soft Capture (typed phone)', badge: '#fef3c7', text: '#92400e', emoji: '👆' },
-  'direct':       { label: 'Direct / Website', badge: '#fee2e2', text: '#991b1b', emoji: '🌐' },
+  'direct':       { label: 'Website / Product Page', badge: '#fee2e2', text: '#991b1b', emoji: '🌐' },
   'social':       { label: 'Social Media', badge: '#fce7f3', text: '#9d174d', emoji: '📱' },
   'other':        { label: 'Other', badge: '#f3f4f6', text: '#374151', emoji: '📌' },
 };
