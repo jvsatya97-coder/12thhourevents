@@ -48,8 +48,11 @@ function getLeadsFromSheet(url: string): Promise<Lead[]> {
   });
 }
 
+// Fixed normStatus: maps 'New'/empty → 'initiations', handles all statuses
 function normStatus(s: string) {
-  return (s || 'initiations').toLowerCase().replace(/[^a-z]/g, '');
+  const v = (s || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!v || v === 'new') return 'initiations';
+  return v;
 }
 
 function fmt(n: number) {
@@ -60,36 +63,39 @@ function fmtN(n: number) {
   return n.toLocaleString('en-IN');
 }
 
-// ─── Stat Card ────────────────────────────────────────────────────────────────
-function StatCard({ label, value, sub, color }: { label: string; value: string; sub?: string; color: string }) {
+function StatCard({ label, value, sub, icon, accent }: { label: string; value: string; sub?: string; icon: string; accent: string }) {
   return (
-    <div className={`rounded-xl p-4 border ${color} flex flex-col gap-1`}>
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</p>
-      <p className="text-2xl font-black text-gray-900">{value}</p>
-      {sub && <p className="text-xs text-gray-500">{sub}</p>}
+    <div className={`rounded-xl border-2 p-4 ${accent}`}>
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{label}</span>
+        <span className="text-lg">{icon}</span>
+      </div>
+      <p className="text-xl font-black text-gray-800">{value}</p>
+      {sub && <p className="text-xs text-gray-500 mt-0.5">{sub}</p>}
     </div>
   );
 }
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
-export default function ClosureWrapper() {
-  const [authed, setAuthed] = useState(false);
+export default function ClosureClientWrapper() {
   const [pin, setPin] = useState('');
+  const [authed, setAuthed] = useState(false);
   const [err, setErr] = useState(false);
 
   if (!authed) return (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl p-8 w-full max-w-sm shadow-2xl text-center">
-        <div className="text-5xl mb-3">📊</div>
-        <h1 className="text-xl font-bold mb-1 text-gray-800">Closure Report</h1>
-        <p className="text-sm text-gray-400 mb-6">12th Hour Events</p>
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl p-8 w-full max-w-sm shadow-2xl text-center border border-orange-100">
+        <div className="w-16 h-16 bg-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+          <span className="text-white font-black text-xl">12</span>
+        </div>
+        <h1 className="text-xl font-black mb-1 text-gray-800">Closure Report</h1>
+        <p className="text-sm text-gray-400 mb-6">12th Hour Events · Admin</p>
         <input type="password" placeholder="Enter PIN" value={pin}
           onChange={e => { setPin(e.target.value); setErr(false); }}
           onKeyDown={e => { if (e.key === 'Enter') { if (pin === ADMIN_PIN) setAuthed(true); else setErr(true); } }}
           className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-center text-xl tracking-widest mb-3 focus:outline-none focus:border-orange-400" />
         {err && <p className="text-red-500 text-sm mb-2">Wrong PIN</p>}
         <button onClick={() => { if (pin === ADMIN_PIN) setAuthed(true); else setErr(true); }}
-          className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl transition">
+          className="w-full bg-orange-500 hover:bg-orange-600 text-white font-black py-3 rounded-xl transition shadow-md">
           Enter →
         </button>
       </div>
@@ -105,13 +111,13 @@ function ClosureReport() {
   const [search, setSearch] = useState('');
   const [pageSize, setPageSize] = useState(50);
 
-  // Filters
+  // Default: last 3 months so recently-booked leads from older submissions show up
   const today = new Date();
-  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
+  const threeMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 2, 1).toISOString().slice(0, 10);
   const lastOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().slice(0, 10);
 
   const [filterCity, setFilterCity] = useState('All City');
-  const [filterDateFrom, setFilterDateFrom] = useState(firstOfMonth);
+  const [filterDateFrom, setFilterDateFrom] = useState(threeMonthsAgo);
   const [filterDateTo, setFilterDateTo] = useState(lastOfMonth);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterAgent, setFilterAgent] = useState('all');
@@ -124,7 +130,6 @@ function ClosureReport() {
   useEffect(() => {
     setLoading(true);
     getLeadsFromSheet(LEADS_URL).then(raw => {
-      // Enrich: if GAS doesn't return financial fields, fall back to crmNotes JSON
       const data = raw.map(l => {
         if (l.amount || l.vendorAmount || l.profit) return l;
         if (l.crmNotes) {
@@ -242,7 +247,6 @@ function ClosureReport() {
     });
   }, [agentRows, sortKey, sortDir]);
 
-  // Search filter on table
   const displayedRows = useMemo(() => {
     if (!search) return sortedRows.slice(0, pageSize);
     const q = search.toLowerCase();
@@ -264,9 +268,9 @@ function ClosureReport() {
 
   // Sort header helper
   const SortTh = ({ label, k }: { label: string; k: typeof sortKey }) => (
-    <th className="px-3 py-3 text-left whitespace-nowrap cursor-pointer hover:text-orange-300 select-none"
+    <th className="px-3 py-3 text-left whitespace-nowrap cursor-pointer hover:bg-orange-600 select-none transition-colors"
       onClick={() => { if (sortKey === k) setSortDir(d => d === 'desc' ? 'asc' : 'desc'); else { setSortKey(k); setSortDir('desc'); } }}>
-      {label} {sortKey === k ? (sortDir === 'desc' ? '↓' : '↑') : <span className="opacity-30">↕</span>}
+      {label} {sortKey === k ? (sortDir === 'desc' ? '↓' : '↑') : <span className="opacity-40">↕</span>}
     </th>
   );
 
@@ -281,70 +285,81 @@ function ClosureReport() {
     [filteredLeads]
   );
 
+  const resetFilters = () => {
+    setFilterCity('All City');
+    setFilterDateFrom(threeMonthsAgo);
+    setFilterDateTo(lastOfMonth);
+    setFilterStatus('all');
+    setFilterAgent('all');
+  };
+
   return (
-    <div className="min-h-screen bg-gray-100">
-      {/* Navbar */}
-      <div className="bg-gray-900 text-white px-4 py-3 sticky top-0 z-20">
-        <div className="max-w-screen-2xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+    <div className="min-h-screen bg-gray-50">
+      {/* Top navbar — orange branded */}
+      <div className="bg-orange-500 text-white px-4 py-0 sticky top-0 z-20 shadow-lg">
+        <div className="max-w-screen-2xl mx-auto flex items-center justify-between gap-3 h-14">
           <div className="flex items-center gap-3">
-            <span className="font-bold text-orange-400 text-lg">12HE</span>
-            <span className="text-gray-400 text-sm">Closure Report</span>
+            <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
+              <span className="text-orange-500 font-black text-xs leading-none">12</span>
+            </div>
+            <div>
+              <span className="font-black text-sm">12HE</span>
+              <span className="text-orange-100 text-xs ml-2">Closure Report</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-sm flex-wrap">
-            <a href="/admin/leads" className="px-3 py-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 transition font-medium">📋 Leads</a>
-            <a href="/admin/dashboard" className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 transition font-bold">📈 Dashboard</a>
-            <a href="/admin/analytics" className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 transition font-bold">📊 Analytics</a>
-            <a href="/admin" className="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 transition font-bold">⚙️ Admin</a>
+          <div className="flex items-center gap-1.5 text-xs flex-wrap">
+            <a href="/admin/leads" className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition font-medium">📋 Leads</a>
+            <a href="/admin/dashboard" className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition font-medium">📈 Dashboard</a>
+            <a href="/admin/analytics" className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition font-medium">📊 Analytics</a>
+            <a href="/admin" className="px-3 py-1.5 rounded-lg bg-white text-orange-500 hover:bg-orange-50 transition font-black">⚙️ Admin</a>
           </div>
         </div>
       </div>
 
-      <div className="max-w-screen-2xl mx-auto px-4 py-5 space-y-5">
+      <div className="max-w-screen-2xl mx-auto px-4 py-5 space-y-4">
 
-        {/* Title + Report Type */}
+        {/* Title + Report Type selector */}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="text-xl font-black text-gray-800">Report For</h1>
+            <h1 className="text-2xl font-black text-gray-800">Closure Report</h1>
+            <p className="text-xs text-gray-400 mt-0.5">Agent performance & booking summary</p>
           </div>
-          <select value={reportType} onChange={e => setReportType(e.target.value as typeof reportType)}
-            className="border-2 border-gray-300 rounded-xl px-4 py-2 font-semibold text-gray-700 bg-white focus:outline-none focus:border-orange-400 text-sm min-w-[200px]">
-            <option value="closure">Closure Report</option>
-            <option value="revenue">Revenue Report</option>
-            <option value="leadwise">Lead-wise Bookings</option>
-          </select>
+          <div className="flex gap-2 bg-white border border-gray-200 rounded-xl p-1 shadow-sm">
+            {(['closure', 'revenue', 'leadwise'] as const).map(t => (
+              <button key={t} onClick={() => setReportType(t)}
+                className={`px-4 py-2 rounded-lg text-xs font-bold transition ${
+                  reportType === t ? 'bg-orange-500 text-white shadow-sm' : 'text-gray-500 hover:text-orange-500'
+                }`}>
+                {t === 'closure' ? '📋 Closure' : t === 'revenue' ? '💰 Revenue' : '👤 Lead-wise'}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Filters */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
           <div className="flex flex-wrap gap-3 items-end">
-            {/* City */}
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">City</label>
+              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">City</label>
               <select value={filterCity} onChange={e => setFilterCity(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400 bg-white min-w-[140px]">
+                className="border-2 border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400 bg-white min-w-[130px] font-medium">
                 {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
-
-            {/* Date From */}
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Date From</label>
+              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">From</label>
               <input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400" />
+                className="border-2 border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400" />
             </div>
-
-            {/* Date To */}
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Date To</label>
+              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">To</label>
               <input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400" />
+                className="border-2 border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400" />
             </div>
-
-            {/* Status */}
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</label>
+              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Status</label>
               <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400 bg-white min-w-[140px]">
+                className="border-2 border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400 bg-white min-w-[130px] font-medium">
                 <option value="all">All Status</option>
                 <option value="initiations">Initiations</option>
                 <option value="followups">Follow Ups</option>
@@ -352,20 +367,16 @@ function ClosureReport() {
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>
-
-            {/* Agent */}
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Agent</label>
+              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Agent</label>
               <select value={filterAgent} onChange={e => setFilterAgent(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400 bg-white min-w-[140px]">
+                className="border-2 border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-400 bg-white min-w-[130px] font-medium">
                 <option value="all">All Agents</option>
                 {allAgents.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
             </div>
-
-            {/* Clear */}
-            <button onClick={() => { setFilterCity('All City'); setFilterDateFrom(firstOfMonth); setFilterDateTo(lastOfMonth); setFilterStatus('all'); setFilterAgent('all'); }}
-              className="text-xs text-orange-500 border border-orange-200 px-3 py-2 rounded-lg hover:bg-orange-50 transition font-medium mt-auto">
+            <button onClick={resetFilters}
+              className="px-4 py-2 rounded-lg border-2 border-orange-200 text-orange-500 text-xs font-bold hover:bg-orange-50 transition mt-auto">
               🔄 Reset
             </button>
           </div>
@@ -373,40 +384,40 @@ function ClosureReport() {
 
         {/* Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <StatCard label="Total Leads" value={fmtN(totals.leads)} color="bg-blue-50 border-blue-200" />
-          <StatCard label="Bookings" value={fmtN(totals.bookings)} color="bg-green-50 border-green-200" />
-          <StatCard label="Conversion" value={`${overallConversion}%`} color="bg-teal-50 border-teal-200" />
-          <StatCard label="Total Revenue" value={fmt(totals.revenue)} color="bg-orange-50 border-orange-200" />
-          <StatCard label="Vendor Cost" value={fmt(totals.vendor)} color="bg-purple-50 border-purple-200" />
-          <StatCard label="Net Profit" value={fmt(totals.profit)} sub={`${overallMargin}% margin`} color="bg-emerald-50 border-emerald-200" />
+          <StatCard label="Total Leads" value={fmtN(totals.leads)} icon="👥" accent="bg-white border-gray-200" />
+          <StatCard label="Bookings" value={fmtN(totals.bookings)} icon="✅" accent="bg-green-50 border-green-200" />
+          <StatCard label="Conversion" value={`${overallConversion}%`} icon="📈" accent="bg-orange-50 border-orange-200" />
+          <StatCard label="Total Revenue" value={fmt(totals.revenue)} icon="💰" accent="bg-orange-50 border-orange-300" />
+          <StatCard label="Vendor Cost" value={fmt(totals.vendor)} icon="🏭" accent="bg-gray-50 border-gray-200" />
+          <StatCard label="Net Profit" value={fmt(totals.profit)} sub={`${overallMargin}% margin`} icon="🎯" accent="bg-green-50 border-green-300" />
         </div>
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-            <div className="w-8 h-8 border-2 border-orange-400 border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-sm">Loading report…</p>
+            <div className="w-10 h-10 border-3 border-orange-400 border-t-transparent rounded-full animate-spin mb-3" />
+            <p className="text-sm font-medium">Loading report…</p>
           </div>
         ) : error ? (
-          <div className="text-center py-16">
+          <div className="text-center py-16 bg-white rounded-xl border border-red-100">
             <p className="text-4xl mb-3">⚠️</p>
-            <p className="text-red-500 font-semibold">{error}</p>
+            <p className="text-red-500 font-bold">{error}</p>
           </div>
         ) : reportType === 'leadwise' ? (
           /* ── Lead-wise bookings table ─────────────────────────────────────── */
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap bg-gray-50">
+            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap bg-orange-50">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-gray-700">Lead-wise Bookings</span>
-                <span className="text-xs text-gray-400">({bookedLeads.length} records)</span>
+                <span className="text-sm font-black text-gray-800">Lead-wise Bookings</span>
+                <span className="text-xs bg-orange-100 text-orange-600 font-bold px-2 py-0.5 rounded-full">{bookedLeads.length} records</span>
               </div>
               <input value={search} onChange={e => setSearch(e.target.value)}
-                placeholder="Search name, phone, city…"
-                className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-orange-400 w-52" />
+                placeholder="🔍 Search name, phone, city…"
+                className="border-2 border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-orange-400 w-56" />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="bg-gray-800 text-white text-xs font-semibold uppercase tracking-wide">
+                  <tr className="bg-orange-500 text-white text-xs font-bold uppercase tracking-wide">
                     <th className="px-3 py-3 text-left">#</th>
                     <th className="px-3 py-3 text-left">Customer</th>
                     <th className="px-3 py-3 text-left">City</th>
@@ -428,25 +439,25 @@ function ClosureReport() {
                     const adv = parseFloat(l.advance || '0') || 0;
                     const mg = amt > 0 ? Math.round((pft / amt) * 100) : 0;
                     return (
-                      <tr key={l.row} className={`border-b border-gray-100 ${i % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-green-50`}>
+                      <tr key={l.row} className={`border-b border-gray-100 hover:bg-orange-50 transition-colors ${i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}`}>
                         <td className="px-3 py-2.5 text-xs text-gray-400 font-mono">{i + 1}</td>
                         <td className="px-3 py-2.5">
                           <p className="font-bold text-gray-800 text-xs">{l.name || '—'}</p>
                           <p className="text-[10px] text-gray-500 font-mono">{l.phone}</p>
                         </td>
-                        <td className="px-3 py-2.5 text-xs text-gray-600">{l.city || '—'}</td>
+                        <td className="px-3 py-2.5 text-xs text-gray-600 font-medium">{l.city || '—'}</td>
                         <td className="px-3 py-2.5">
-                          <span className="text-xs font-semibold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{l.assignee || '—'}</span>
+                          <span className="text-xs font-bold bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">{l.assignee || '—'}</span>
                         </td>
                         <td className="px-3 py-2.5 text-xs text-gray-600 whitespace-nowrap">{l.date || '—'}</td>
                         <td className="px-3 py-2.5 text-xs text-gray-600">{l.product || '—'}</td>
-                        <td className="px-3 py-2.5 text-right font-bold text-gray-800 text-xs">{amt > 0 ? fmt(amt) : '—'}</td>
+                        <td className="px-3 py-2.5 text-right font-black text-gray-800 text-xs">{amt > 0 ? fmt(amt) : '—'}</td>
                         <td className="px-3 py-2.5 text-right text-xs text-gray-500">{vnd > 0 ? fmt(vnd) : '—'}</td>
-                        <td className="px-3 py-2.5 text-right font-bold text-green-700 text-xs">{pft > 0 ? fmt(pft) : '—'}</td>
-                        <td className="px-3 py-2.5 text-right text-xs text-blue-700">{adv > 0 ? fmt(adv) : '—'}</td>
+                        <td className="px-3 py-2.5 text-right font-black text-green-700 text-xs">{pft > 0 ? fmt(pft) : '—'}</td>
+                        <td className="px-3 py-2.5 text-right text-xs text-blue-700 font-semibold">{adv > 0 ? fmt(adv) : '—'}</td>
                         <td className="px-3 py-2.5 text-right">
-                          <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${mg >= 30 ? 'bg-green-100 text-green-700' : mg >= 15 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}`}>
-                            {mg}%
+                          <span className={`text-xs font-black px-2 py-0.5 rounded-full ${mg >= 30 ? 'bg-green-100 text-green-700' : mg >= 15 ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700'}`}>
+                            {mg > 0 ? `${mg}%` : '—'}
                           </span>
                         </td>
                       </tr>
@@ -454,18 +465,19 @@ function ClosureReport() {
                   })}
                   {bookedLeads.length === 0 && (
                     <tr><td colSpan={11} className="text-center py-16 text-gray-400">
-                      <p className="text-3xl mb-2">📭</p>
-                      <p>No booked leads in this period</p>
+                      <p className="text-4xl mb-2">📭</p>
+                      <p className="font-medium">No booked leads in this period</p>
+                      <p className="text-xs mt-1 text-gray-300">Try widening the date range or clearing filters</p>
                     </td></tr>
                   )}
                 </tbody>
                 {bookedLeads.length > 0 && (
                   <tfoot>
-                    <tr className="bg-gray-800 text-white font-bold text-xs">
-                      <td colSpan={6} className="px-3 py-3 text-right">Total</td>
+                    <tr className="bg-orange-500 text-white font-black text-xs">
+                      <td colSpan={6} className="px-3 py-3 text-right">Total ({bookedLeads.length} bookings)</td>
                       <td className="px-3 py-3 text-right">{fmt(totals.revenue)}</td>
                       <td className="px-3 py-3 text-right">{fmt(totals.vendor)}</td>
-                      <td className="px-3 py-3 text-right text-green-300">{fmt(totals.profit)}</td>
+                      <td className="px-3 py-3 text-right text-green-200">{fmt(totals.profit)}</td>
                       <td className="px-3 py-3 text-right">{fmt(totals.advance)}</td>
                       <td className="px-3 py-3 text-right">{overallMargin}%</td>
                     </tr>
@@ -477,105 +489,107 @@ function ClosureReport() {
         ) : (
           /* ── Agent performance table (Closure / Revenue) ─────────────────── */
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap bg-gray-50">
+            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap bg-orange-50">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-gray-700">
-                  {reportType === 'closure' ? 'Closure Report' : 'Revenue Report'}
+                <span className="text-sm font-black text-gray-800">
+                  {reportType === 'closure' ? '📋 Closure Report' : '💰 Revenue Report'}
                 </span>
-                <span className="text-xs text-gray-400">(Show</span>
-                <select value={pageSize} onChange={e => setPageSize(Number(e.target.value))}
-                  className="border border-gray-200 rounded-lg px-2 py-0.5 text-xs outline-none focus:border-orange-400 bg-white">
-                  {[10, 25, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
-                </select>
-                <span className="text-xs text-gray-400">entries)</span>
+                <span className="text-xs bg-orange-100 text-orange-600 font-bold px-2 py-0.5 rounded-full">{sortedRows.length} agents</span>
+                <div className="flex items-center gap-1 ml-2">
+                  <span className="text-xs text-gray-400">Show</span>
+                  <select value={pageSize} onChange={e => setPageSize(Number(e.target.value))}
+                    className="border border-gray-200 rounded-lg px-2 py-0.5 text-xs outline-none focus:border-orange-400 bg-white">
+                    {[10, 25, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-500">Search:</span>
-                <input value={search} onChange={e => setSearch(e.target.value)}
-                  placeholder="Agent name…"
-                  className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-orange-400 w-44" />
-              </div>
+              <input value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="🔍 Search agent…"
+                className="border-2 border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-orange-400 w-44" />
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="bg-gray-800 text-white text-xs font-semibold uppercase tracking-wide">
+                  <tr className="bg-orange-500 text-white text-xs font-bold uppercase tracking-wide">
                     <th className="px-3 py-3 text-left whitespace-nowrap">Executive</th>
-                    <SortTh label="Total Revenue" k="revenue" />
-                    <SortTh label="Vendor Cost" k="profit" />
+                    <SortTh label="Revenue" k="revenue" />
+                    <SortTh label="Vendor" k="profit" />
                     <SortTh label="Net Profit" k="profit" />
                     <SortTh label="Advance" k="advance" />
-                    <SortTh label="Margin %" k="margin" />
-                    <SortTh label="No Of Leads" k="leads" />
+                    <SortTh label="Margin" k="margin" />
+                    <SortTh label="Leads" k="leads" />
                     <SortTh label="Follow Ups" k="followups" />
-                    <SortTh label="No Of Bookings" k="bookings" />
+                    <SortTh label="Bookings" k="bookings" />
                     <SortTh label="Cancelled" k="cancelled" />
-                    <SortTh label="Conversion %" k="conversion" />
+                    <SortTh label="Conversion" k="conversion" />
                   </tr>
                 </thead>
                 <tbody>
                   {displayedRows.map((row, i) => (
-                    <tr key={row.name} className={`border-b border-gray-100 hover:bg-orange-50 ${i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                    <tr key={row.name} className={`border-b border-gray-100 hover:bg-orange-50 transition-colors ${i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}`}>
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-orange-100 flex items-center justify-center text-xs font-black text-orange-600">
+                          <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center text-xs font-black text-white shadow-sm">
                             {row.name[0]?.toUpperCase() || '?'}
                           </div>
-                          <span className="font-semibold text-gray-800 text-xs">{row.name}</span>
+                          <span className="font-bold text-gray-800 text-xs">{row.name}</span>
                         </div>
                       </td>
-                      <td className="px-3 py-3 font-bold text-gray-800 text-xs">{row.totalRevenue > 0 ? fmt(row.totalRevenue) : '—'}</td>
+                      <td className="px-3 py-3 font-black text-gray-800 text-xs">{row.totalRevenue > 0 ? fmt(row.totalRevenue) : '—'}</td>
                       <td className="px-3 py-3 text-xs text-gray-500">{row.totalVendor > 0 ? fmt(row.totalVendor) : '—'}</td>
-                      <td className="px-3 py-3 text-xs font-bold text-green-700">{row.totalProfit > 0 ? fmt(row.totalProfit) : '—'}</td>
-                      <td className="px-3 py-3 text-xs text-blue-700 font-semibold">{row.totalAdvance > 0 ? fmt(row.totalAdvance) : '—'}</td>
+                      <td className="px-3 py-3 text-xs font-black text-green-700">{row.totalProfit > 0 ? fmt(row.totalProfit) : '—'}</td>
+                      <td className="px-3 py-3 text-xs text-blue-700 font-bold">{row.totalAdvance > 0 ? fmt(row.totalAdvance) : '—'}</td>
                       <td className="px-3 py-3 text-xs">
-                        <span className={`font-bold px-2 py-0.5 rounded-full ${
+                        <span className={`font-black px-2 py-0.5 rounded-full ${
                           row.marginPct >= 30 ? 'bg-green-100 text-green-700' :
-                          row.marginPct >= 15 ? 'bg-yellow-100 text-yellow-700' :
-                          row.marginPct > 0 ? 'bg-red-100 text-red-700' : 'text-gray-400'
+                          row.marginPct >= 15 ? 'bg-orange-100 text-orange-700' :
+                          row.marginPct > 0 ? 'bg-red-100 text-red-700' : 'text-gray-300'
                         }`}>
                           {row.marginPct > 0 ? `${row.marginPct}%` : '—'}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-xs text-gray-600 font-semibold">{row.totalLeads}</td>
+                      <td className="px-3 py-3 text-xs text-gray-600 font-bold">{row.totalLeads}</td>
                       <td className="px-3 py-3 text-xs">
-                        <span className="font-semibold text-blue-600">{row.followups > 0 ? row.followups : '—'}</span>
+                        <span className="font-bold text-blue-600">{row.followups > 0 ? row.followups : '—'}</span>
                       </td>
                       <td className="px-3 py-3 text-xs">
-                        <span className="font-bold text-gray-800">{row.bookings > 0 ? row.bookings : '—'}</span>
-                        {row.bookings > 0 && <span className="ml-1 text-[10px] text-green-600">✅</span>}
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-black text-gray-800">{row.bookings}</span>
+                          {row.bookings > 0 && <span className="text-green-500 text-xs">✅</span>}
+                        </div>
                       </td>
                       <td className="px-3 py-3 text-xs">
-                        <span className={`font-semibold ${row.cancelled > 0 ? 'text-red-600' : 'text-gray-300'}`}>
+                        <span className={`font-bold ${row.cancelled > 0 ? 'text-red-500' : 'text-gray-300'}`}>
                           {row.cancelled > 0 ? row.cancelled : '—'}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-xs">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 bg-gray-200 rounded-full h-1.5 max-w-[50px]">
+                          <div className="flex-1 bg-gray-100 rounded-full h-1.5 max-w-[40px]">
                             <div className="bg-orange-500 h-1.5 rounded-full"
                               style={{ width: `${Math.min(row.conversionRate, 100)}%` }} />
                           </div>
-                          <span className="font-bold text-gray-700">{row.conversionRate}%</span>
+                          <span className="font-black text-gray-700">{row.conversionRate}%</span>
                         </div>
                       </td>
                     </tr>
                   ))}
                   {displayedRows.length === 0 && (
                     <tr><td colSpan={11} className="text-center py-16 text-gray-400">
-                      <p className="text-3xl mb-2">📭</p>
-                      <p>No data found</p>
+                      <p className="text-4xl mb-2">📭</p>
+                      <p className="font-medium">No data found</p>
+                      <p className="text-xs mt-1 text-gray-300">Try widening the date range or clearing filters</p>
                     </td></tr>
                   )}
                 </tbody>
                 {displayedRows.length > 0 && (
                   <tfoot>
-                    <tr className="bg-gray-800 text-white font-bold text-xs">
+                    <tr className="bg-orange-500 text-white font-black text-xs">
                       <td className="px-3 py-3">Total</td>
                       <td className="px-3 py-3">{fmt(totals.revenue)}</td>
                       <td className="px-3 py-3">{fmt(totals.vendor)}</td>
-                      <td className="px-3 py-3 text-green-300">{fmt(totals.profit)}</td>
+                      <td className="px-3 py-3 text-green-200">{fmt(totals.profit)}</td>
                       <td className="px-3 py-3">{fmt(totals.advance)}</td>
                       <td className="px-3 py-3">{overallMargin}%</td>
                       <td className="px-3 py-3">{totals.leads}</td>
@@ -589,9 +603,9 @@ function ClosureReport() {
               </table>
             </div>
 
-            <div className="px-4 py-3 border-t border-gray-100 bg-gray-50">
+            <div className="px-4 py-3 border-t border-gray-100 bg-orange-50">
               <p className="text-xs text-gray-500">
-                Showing {displayedRows.length} of {sortedRows.length} agents
+                Showing {displayedRows.length} of {sortedRows.length} agents · {totals.bookings} bookings · {fmt(totals.revenue)} total revenue
               </p>
             </div>
           </div>
