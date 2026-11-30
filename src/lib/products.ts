@@ -319,27 +319,30 @@ function backupLeadLocally(payload: Record<string, string>) {
   } catch { /* storage unavailable */ }
 }
 
-/** Submit via no-cors fetch (GAS receives it) + JSONP confirmation */
-async function submitWithRetry(url: string, payload: Record<string, string>, attempts = 3): Promise<boolean> {
-  const qs = new URLSearchParams(payload).toString();
-
+/** Submit lead via server-side API route (no CORS issues) with fallback to direct JSONP */
+async function submitWithRetry(payload: Record<string, string>, attempts = 3): Promise<boolean> {
   for (let i = 0; i < attempts; i++) {
     try {
-      // Primary: JSONP — reads the response properly
-      const res = await jsonp(url, payload, 10000);
-      if (res && res.ok !== false) return true;
-    } catch {
-      // Fallback: no-cors fetch — GAS will still receive and process it,
-      // we just can't read the response
-      try {
-        await fetch(`${url}?${qs}&callback=_`, { mode: 'no-cors' });
-        // Wait briefly then assume success (GAS processes async)
-        await new Promise(r => setTimeout(r, 1000));
-        return true; // optimistic — GAS received it
-      } catch { /* network down */ }
+      // Primary: server-side API route — no CORS, no browser restrictions
+      const res = await fetch('/api/submit-lead', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok) return true;
+      }
+    } catch { /* network or timeout */ }
 
-      if (i < attempts - 1) await new Promise(r => setTimeout(r, 1500 * (i + 1)));
-    }
+    // Fallback: direct JSONP from browser
+    try {
+      const result = await jsonp(LEADS_URL, payload, 10000);
+      if (result && result.ok !== false) return true;
+    } catch { /* also failed */ }
+
+    if (i < attempts - 1) await new Promise(r => setTimeout(r, 1500 * (i + 1)));
   }
   return false;
 }
@@ -352,7 +355,7 @@ export async function submitLead(data: Record<string, string>): Promise<{ ok: bo
   // Always backup locally first so we never lose data
   backupLeadLocally(payload);
 
-  const ok = await submitWithRetry(LEADS_URL, payload, 3);
+  const ok = await submitWithRetry(payload, 3);
 
   if (ok) {
     // Clear this lead from local backup on success
