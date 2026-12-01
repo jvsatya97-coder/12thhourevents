@@ -50,11 +50,16 @@ export default function GoogleTagManager() {
           function gtag(){dataLayer.push(arguments);}
           window.gtag = gtag;
           gtag('js', new Date());
-          gtag('config', '${ADS_ID}');
+          gtag('config', '${ADS_ID}', {
+            allow_enhanced_conversions: true,
+            allow_ad_personalization_signals: true,
+          });
           gtag('config', '${GA4_ID}', {
             page_path: window.location.pathname,
             send_page_view: true,
+            allow_enhanced_conversions: true,
           });
+          gtag('set', 'linker', { domains: ['12thhourevents.in'] });
         `}
       </Script>
     </>

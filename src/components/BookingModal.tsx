@@ -102,11 +102,15 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
     setLoading(true);
 
     // Fire conversion tracking BEFORE opening WhatsApp
+    // Pass phone + name so Google can use enhanced conversions to match
+    // this form submit back to the original Google Ad click
     trackLead({
       productName: product.name,
       city,
       price,
       source: isEnquiry ? 'enquire' : 'book',
+      phone: form.phone,
+      name: form.name,
     });
 
     const result = await submitLead({

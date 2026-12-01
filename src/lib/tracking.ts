@@ -23,13 +23,6 @@ export interface WATrackParams {
   source?: string;     // e.g. "navbar", "footer", "product-card"
 }
 
-export interface LeadTrackParams {
-  productName?: string;
-  city?: string;
-  price?: string;
-  source?: 'book' | 'enquire';
-}
-
 export function trackWhatsApp(params: WATrackParams = {}) {
   if (typeof window === 'undefined' || !window.gtag) return;
 
@@ -63,12 +56,37 @@ export function trackWhatsApp(params: WATrackParams = {}) {
  * This is a higher-intent signal than a WhatsApp click, so Google Ads can
  * optimise bids toward people who actually fill in name + phone.
  */
+export interface LeadTrackParams {
+  productName?: string;
+  city?: string;
+  price?: string;
+  source?: 'book' | 'enquire';
+  phone?: string;   // raw phone — hashed for enhanced conversions
+  name?: string;    // used for enhanced conversions
+}
+
 export function trackLead(params: LeadTrackParams = {}) {
   if (typeof window === 'undefined' || !window.gtag) return;
 
   const priceNum = params.price
     ? parseFloat(params.price.replace(/[^0-9.]/g, '')) || 200
     : 200;
+
+  const txId = `form_${Date.now()}`;
+
+  // Enhanced conversion data — Google uses these (hashed server-side) to
+  // match this conversion back to the ad click that caused it
+  const enhanced: Record<string, string> = {};
+  if (params.phone) {
+    const digits = params.phone.replace(/\D/g, '').slice(-10);
+    enhanced.phone_number = `+91${digits}`;
+  }
+  if (params.name) enhanced.name = params.name.trim();
+
+  // Set enhanced conversion user data before firing the conversion event
+  if (Object.keys(enhanced).length) {
+    window.gtag('set', 'user_data', enhanced);
+  }
 
   const eventData = {
     event_category: 'Lead',
@@ -82,12 +100,12 @@ export function trackLead(params: LeadTrackParams = {}) {
   // GA4 — generate_lead is a recommended GA4 event
   window.gtag('event', 'generate_lead', eventData);
 
-  // Google Ads conversion — same conversion action as WhatsApp but form-sourced
+  // Google Ads conversion — form submit (separate from WA click conversion)
   window.gtag('event', 'conversion', {
     send_to: 'AW-18600717171/0u-xCPjsx8EdEPPWwaVF',
     value: priceNum,
     currency: 'INR',
-    transaction_id: `form_${Date.now()}`,
+    transaction_id: txId,
   });
 
   // Meta Pixel (if loaded)
