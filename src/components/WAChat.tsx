@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { trackWhatsApp } from '@/lib/tracking';
+import { triggerWACapture } from './WALeadCapture';
 
 const QUICK_REPLIES = [
   { label: '🎂 Birthday Decoration', text: 'Hi! I want to book a birthday decoration. Can you help me?' },
@@ -31,10 +32,12 @@ export default function WAChat() {
   }, []);
 
   const handleQuickReply = (text: string, label: string) => {
-    const url = `https://wa.me/918073552837?text=${encodeURIComponent(text)}`;
     setReplied(true);
     trackWhatsApp({ label, source: 'wa-chat-widget', page: typeof window !== 'undefined' ? window.location.pathname : '' });
-    setTimeout(() => window.open(url, '_blank'), RESPONSE_DELAY_MS);
+    setTimeout(() => {
+      setOpen(false);
+      triggerWACapture({ waText: text, source: 'wa-chat-widget', label });
+    }, RESPONSE_DELAY_MS);
   };
 
   return (

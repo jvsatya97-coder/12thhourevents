@@ -7,6 +7,7 @@ import Navbar from '@/components/Navbar';
 import StickyCategories from '@/components/StickyCategories';
 import Footer from '@/components/Footer';
 import WAChat from '@/components/WAChat';
+import WALeadCapture from '@/components/WALeadCapture';
 import CityDealsBanner from '@/components/CityDealsBanner';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import BackToTop from '@/components/BackToTop';
@@ -181,6 +182,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main>{children}</main>
             <Footer />
             <WAChat />
+            <WALeadCapture />
             <MobileBottomNav />
             <BackToTop />
             <CompareDrawer />
