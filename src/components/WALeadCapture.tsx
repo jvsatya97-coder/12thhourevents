@@ -48,7 +48,7 @@ function submitWALead(payload: Record<string, string>) {
 export default function WALeadCapture() {
   const [mounted, setMounted] = useState(false);
   const [trigger, setTrigger] = useState<PopupTrigger | null>(null);
-  const [form, setForm] = useState({ name: '', phone: '', city: '' });
+  const [form, setForm] = useState({ name: '', phone: '', city: '', userType: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const softCapturedRef = useRef(false);
@@ -64,7 +64,7 @@ export default function WALeadCapture() {
 
   const handleTrigger = useCallback((t: PopupTrigger) => {
     setTrigger(t);
-    setForm(f => ({ ...f, name: '', phone: '' }));
+    setForm(f => ({ ...f, name: '', phone: '', userType: '' }));
     setErrors({});
     setLoading(false);
     softCapturedRef.current = false;
@@ -123,7 +123,7 @@ export default function WALeadCapture() {
       city: form.city || '',
       product: trigger?.label || 'WhatsApp Enquiry',
       source: 'whatsapp-direct',
-      notes: `Via WhatsApp chat widget (${trigger?.source || 'wa-button'}). City: ${cityName}`,
+      notes: `Via WhatsApp chat widget (${trigger?.source || 'wa-button'}). City: ${cityName}. User type: ${form.userType || 'not specified'}`,
       ...utms,
     };
 
@@ -183,6 +183,46 @@ export default function WALeadCapture() {
             <p className="text-sm font-bold text-gray-700 mb-0.5">Quick details before we connect 👇</p>
             <p className="text-xs text-gray-400">So our team can follow up if WhatsApp drops</p>
           </div>
+
+          {/* User type filter — stops vendor inquiries */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-2">I am looking to… <span className="text-red-400">*</span></label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { value: 'customer', label: '🎉 Book a decoration', desc: 'For my event' },
+                { value: 'vendor',   label: '🏢 Offer services',    desc: 'As a vendor/supplier' },
+              ].map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setForm(f => ({ ...f, userType: opt.value }))}
+                  className={`text-left px-3 py-2.5 rounded-xl border-2 transition-all ${
+                    form.userType === opt.value
+                      ? opt.value === 'customer'
+                        ? 'border-green-500 bg-green-50'
+                        : 'border-orange-400 bg-orange-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-gray-800">{opt.label}</div>
+                  <div className="text-[10px] text-gray-500 mt-0.5">{opt.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Vendor message — shown instead of rest of form */}
+          {form.userType === 'vendor' && (
+            <div className="bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 text-center">
+              <p className="text-sm font-bold text-orange-700 mb-1">Thanks for your interest!</p>
+              <p className="text-xs text-orange-600 leading-relaxed">
+                We&apos;re not onboarding new vendors right now. We&apos;ll reach out when we expand to your area.
+              </p>
+            </div>
+          )}
+
+          {/* Rest of form — only shown for customers */}
+          {form.userType === 'customer' && <>
 
           {/* Name */}
           <div>
@@ -249,6 +289,14 @@ export default function WALeadCapture() {
           >
             Skip and open WhatsApp directly →
           </button>
+
+          </> /* end customer-only section */}
+
+          {/* No selection yet — show a prompt */}
+          {!form.userType && (
+            <p className="text-center text-xs text-gray-400">👆 Please select an option above to continue</p>
+          )}
+
         </form>
       </div>
     </div>,
