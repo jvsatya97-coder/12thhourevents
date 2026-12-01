@@ -1083,15 +1083,13 @@ function LeadsCRM() {
           try {
             const parsed = JSON.parse(l.crmNotes);
             if (parsed && parsed.booked) {
+              // crmNotes is always the most recent save — use it as source of truth
               return {
                 ...l,
-                amount:       (l.amount       || (parsed.amount       ? String(parsed.amount)       : '')),
-                vendorAmount: (l.vendorAmount  || (parsed.vendorAmount ? String(parsed.vendorAmount) : '')),
-                profit:       (l.profit        || (parsed.profit       ? String(parsed.profit)       : '')),
-                // Always prefer crmNotes advance if sheet advance is missing/zero
-                advance:      (l.advance && Number(l.advance) > 0)
-                                ? l.advance
-                                : (parsed.advance ? String(parsed.advance) : l.advance),
+                amount:       parsed.amount       ? String(parsed.amount)       : (l.amount       || ''),
+                vendorAmount: parsed.vendorAmount ? String(parsed.vendorAmount) : (l.vendorAmount  || ''),
+                profit:       parsed.profit       ? String(parsed.profit)       : (l.profit        || ''),
+                advance:      parsed.advance      ? String(parsed.advance)      : (l.advance       || ''),
               };
             }
           } catch { /* not JSON, leave as-is */ }
