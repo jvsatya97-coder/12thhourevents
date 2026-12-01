@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CITIES, LEADS_URL } from '@/lib/config';
 import { getStoredUtm } from '@/lib/products';
@@ -50,6 +50,7 @@ export default function WALeadCapture() {
   const [form, setForm] = useState({ name: '', phone: '', city: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const softCapturedRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -65,6 +66,7 @@ export default function WALeadCapture() {
     setForm(f => ({ ...f, name: '', phone: '' }));
     setErrors({});
     setLoading(false);
+    softCapturedRef.current = false;
   }, []);
 
   useEffect(() => {
@@ -76,6 +78,24 @@ export default function WALeadCapture() {
   }, [handleTrigger]);
 
   const close = () => setTrigger(null);
+
+  const trySoftCapture = (phone: string, name: string) => {
+    if (softCapturedRef.current) return;
+    const digits = phone.replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(digits)) return;
+    softCapturedRef.current = true;
+    const utms = getStoredUtm();
+    const cityName = CITIES.find(c => c.slug === form.city)?.name || form.city || '';
+    submitWALead({
+      name: name.trim() || '(not provided)',
+      phone: digits,
+      city: form.city || '',
+      product: trigger?.label || 'WhatsApp Enquiry',
+      source: 'soft-capture',
+      notes: `Typed phone in WA popup (${trigger?.source || 'wa-button'}). City: ${cityName}`,
+      ...utms,
+    });
+  };
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -174,6 +194,7 @@ export default function WALeadCapture() {
             <input
               value={form.phone}
               onChange={e => { setForm(f => ({ ...f, phone: e.target.value })); setErrors(er => ({ ...er, phone: '' })); }}
+              onBlur={e => trySoftCapture(e.target.value, form.name)}
               placeholder="10-digit mobile number"
               type="tel" inputMode="numeric" maxLength={13}
               className={`w-full border-2 rounded-xl px-4 py-2.5 text-sm focus:outline-none transition-colors ${errors.phone ? 'border-red-300 bg-red-50' : 'border-gray-200 focus:border-green-500'}`}
