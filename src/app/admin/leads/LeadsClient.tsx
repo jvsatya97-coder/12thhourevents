@@ -1647,6 +1647,51 @@ function LeadsCRM() {
 }
 
 // ── Detail Drawer ─────────────────────────────────────────────────────────────
+function fmtEventDate(raw: string): string {
+  if (!raw) return '';
+  // Handle ISO date (YYYY-MM-DD) from date input
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [y, m, d] = raw.split('-').map(Number);
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${d} ${months[m-1]} ${y}`;
+  }
+  // Handle raw GMT string from Google Sheets
+  const cleaned = cleanTs(raw);
+  if (!cleaned) return raw;
+  const d = new Date(cleaned);
+  if (isNaN(d.getTime())) return cleaned;
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function fmtTimeslot(raw: string): string {
+  if (!raw) return '';
+  // Handle 1899 Excel epoch bug: 1899-12-30T10:38:50.000Z
+  if (raw.startsWith('1899-12-30T') || raw.startsWith('1899-12-31T')) {
+    const d = new Date(raw);
+    if (!isNaN(d.getTime())) {
+      let h = d.getUTCHours();
+      const m = d.getUTCMinutes();
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${m.toString().padStart(2,'0')} ${ampm}`;
+    }
+  }
+  return raw;
+}
+
+function dateToInput(raw: string): string {
+  if (!raw) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const cleaned = cleanTs(raw);
+  const d = new Date(cleaned);
+  if (isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
 function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose, onBook }: {
   lead: Lead; agents: string[]; saving: boolean;
   onUpdate: (f: keyof Lead, v: string) => void;
@@ -1661,6 +1706,35 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose, o
   const srcType = parseSource(lead.source);
   const srcMeta = SOURCE_META[srcType];
   const isSoftCapture = srcType === 'soft-capture';
+
+  // Local edit state
+  const [editName, setEditName] = useState(lead.name || '');
+  const [editPhone, setEditPhone] = useState(lead.phone || '');
+  const [editCity, setEditCity] = useState(lead.city || '');
+  const [editDate, setEditDate] = useState(dateToInput(lead.date || ''));
+  const [editSlot, setEditSlot] = useState(() => {
+    const raw = lead.timeslot || '';
+    if (raw.startsWith('1899-12-30T') || raw.startsWith('1899-12-31T')) return '';
+    return raw;
+  });
+  const [editComment, setEditComment] = useState(lead.crmNotes || '');
+  const [commentSaved, setCommentSaved] = useState(false);
+
+  // Keep local state in sync when a different lead is opened
+  useEffect(() => {
+    setEditName(lead.name || '');
+    setEditPhone(lead.phone || '');
+    setEditCity(lead.city || '');
+    setEditDate(dateToInput(lead.date || ''));
+    const raw = lead.timeslot || '';
+    setEditSlot((raw.startsWith('1899-12-30T') || raw.startsWith('1899-12-31T')) ? '' : raw);
+    setEditComment(lead.crmNotes || '');
+    setCommentSaved(false);
+  }, [lead.row]);
+
+  function saveField(field: keyof Lead, value: string) {
+    onUpdate(field, value);
+  }
 
   return (
     <div className="fixed inset-0 z-[9999] flex" onClick={onClose}>
@@ -1681,13 +1755,36 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose, o
         </div>
 
         <div className="px-5 py-4 space-y-4">
-          {/* Customer */}
-          <div className="rounded-xl p-4 border" style={{ background: meta.rowBg, borderColor: meta.badge + '30' }}>
-            <p className="text-xs font-semibold uppercase tracking-wide mb-1 opacity-60">Customer</p>
-            <p className="font-bold text-gray-800 text-lg">{lead.name || '(name not provided)'}</p>
-            <a href={`tel:${lead.phone}`} className="font-mono text-sm text-blue-600 hover:underline">{lead.phone}</a>
+          {/* Customer — editable */}
+          <div className="rounded-xl p-4 border space-y-3" style={{ background: meta.rowBg, borderColor: meta.badge + '30' }}>
+            <p className="text-xs font-semibold uppercase tracking-wide opacity-60">Customer</p>
+            <div>
+              <label className="text-[10px] font-semibold text-gray-500 uppercase">Name</label>
+              <div className="flex gap-2 mt-0.5">
+                <input
+                  value={editName}
+                  onChange={e => setEditName(e.target.value)}
+                  onBlur={() => { if (editName !== lead.name) saveField('name', editName); }}
+                  placeholder="Customer name"
+                  className="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-semibold outline-none focus:border-orange-400 bg-white"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-[10px] font-semibold text-gray-500 uppercase">Phone</label>
+              <div className="flex gap-2 mt-0.5">
+                <input
+                  value={editPhone}
+                  onChange={e => setEditPhone(e.target.value)}
+                  onBlur={() => { if (editPhone !== lead.phone) saveField('phone', editPhone); }}
+                  placeholder="Phone number"
+                  className="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-mono outline-none focus:border-orange-400 bg-white"
+                />
+                <a href={`tel:${editPhone}`} className="px-3 py-1.5 bg-gray-700 text-white text-xs rounded-lg flex items-center">📞</a>
+              </div>
+            </div>
             {isSoftCapture && (
-              <div className="mt-2 bg-amber-100 border border-amber-200 rounded-lg px-3 py-2">
+              <div className="bg-amber-100 border border-amber-200 rounded-lg px-3 py-2">
                 <p className="text-xs font-bold text-amber-800">👆 Soft Capture Lead</p>
                 <p className="text-xs text-amber-700 mt-0.5">This customer typed their phone number but did not complete the booking form. High intent — reach out directly.</p>
               </div>
@@ -1718,19 +1815,54 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose, o
             )}
           </div>
 
-          {/* Event info grid */}
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              ['Package', lead.product],
-              ['Event Date', lead.date],
-              ['Time Slot', lead.timeslot],
-              ['City', lead.city],
-            ].map(([label, val]) => (
-              <div key={label} className="bg-gray-50 rounded-xl p-3">
-                <p className="text-[10px] font-semibold text-gray-400 uppercase mb-1">{label}</p>
-                <p className="text-sm font-semibold text-gray-800">{val || '—'}</p>
-              </div>
-            ))}
+          {/* Event info — editable */}
+          <div className="bg-gray-50 rounded-xl p-3 border border-gray-100 space-y-3">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase">Event Details</p>
+            {/* Package — read only */}
+            <div>
+              <p className="text-[10px] font-semibold text-gray-400 uppercase mb-1">Package</p>
+              <p className="text-sm font-semibold text-gray-800">{lead.product || '—'}</p>
+            </div>
+            {/* City — editable */}
+            <div>
+              <label className="text-[10px] font-semibold text-gray-400 uppercase mb-1 block">City</label>
+              <select
+                value={editCity}
+                onChange={e => { setEditCity(e.target.value); saveField('city', e.target.value); }}
+                className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-orange-400 bg-white"
+              >
+                <option value="">— Select City —</option>
+                {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            {/* Event Date — editable */}
+            <div>
+              <label className="text-[10px] font-semibold text-gray-400 uppercase mb-1 block">Event Date</label>
+              <input
+                type="date"
+                value={editDate}
+                onChange={e => { setEditDate(e.target.value); saveField('date', e.target.value); }}
+                className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-orange-400 bg-white"
+              />
+              {lead.date && !editDate && (
+                <p className="text-xs text-orange-600 mt-0.5">Current: {fmtEventDate(lead.date)}</p>
+              )}
+            </div>
+            {/* Time Slot — editable */}
+            <div>
+              <label className="text-[10px] font-semibold text-gray-400 uppercase mb-1 block">Time Slot</label>
+              <select
+                value={editSlot}
+                onChange={e => { setEditSlot(e.target.value); saveField('timeslot', e.target.value); }}
+                className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-orange-400 bg-white"
+              >
+                <option value="">— Select Time —</option>
+                {TIME_SLOTS.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+              {lead.timeslot && !editSlot && (
+                <p className="text-xs text-orange-600 mt-0.5">Current: {fmtTimeslot(lead.timeslot)}</p>
+              )}
+            </div>
           </div>
 
           {/* Venue */}
@@ -1797,12 +1929,22 @@ function LeadDetail({ lead, agents, saving, onUpdate, onStatusChange, onClose, o
               className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-orange-400" />
           </div>
 
-          {/* Internal notes */}
+          {/* Internal notes — with Save button */}
           <div>
             <p className="text-xs font-semibold text-gray-500 uppercase mb-2">Internal Comments</p>
-            <textarea value={lead.crmNotes || ''} onChange={e => onUpdate('crmNotes', e.target.value)}
+            <textarea
+              value={editComment}
+              onChange={e => { setEditComment(e.target.value); setCommentSaved(false); }}
               placeholder="Add internal comments…" rows={3}
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-orange-400 resize-none" />
+              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-orange-400 resize-none"
+            />
+            <button
+              onClick={() => { saveField('crmNotes', editComment); setCommentSaved(true); }}
+              disabled={saving}
+              className="mt-2 w-full bg-gray-700 hover:bg-gray-800 disabled:opacity-50 text-white font-semibold py-2 rounded-xl transition text-sm"
+            >
+              {commentSaved ? '✅ Comment Saved' : '💾 Save Comment'}
+            </button>
           </div>
 
           {/* Call + WhatsApp CTAs */}
