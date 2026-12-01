@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CITIES, LEADS_URL } from '@/lib/config';
 import { getStoredUtm } from '@/lib/products';
-import { trackWhatsApp } from '@/lib/tracking';
+import { trackLead } from '@/lib/tracking';
 
 // ── Global singleton so any component can trigger the popup ─────────────────
 type PopupTrigger = {
@@ -129,11 +129,12 @@ export default function WALeadCapture() {
 
     submitWALead(payload);
 
-    // Fire Google Ads / GA4 conversion with phone for enhanced matching
-    trackWhatsApp({
-      label: trigger?.label || 'WhatsApp Lead Capture',
-      source: trigger?.source || 'wa-popup',
-      page: typeof window !== 'undefined' ? window.location.pathname : '',
+    // Fire Google Ads conversion — user submitted name+phone, treat as a lead
+    trackLead({
+      productName: trigger?.label || 'WhatsApp Enquiry',
+      source: 'enquire',
+      phone: digits,
+      name: form.name.trim(),
     });
 
     // Open WhatsApp immediately — don't wait for GAS

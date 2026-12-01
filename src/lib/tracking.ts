@@ -39,16 +39,11 @@ export function trackWhatsApp(params: WATrackParams = {}) {
     currency: 'INR',
   };
 
-  // Fire to GA4
+  // Fire to GA4 only — NOT as a Google Ads conversion.
+  // WA clicks are tracked for analytics but we do NOT want them counted
+  // as conversions in Google Ads (that inflates conversion count).
+  // Only form submissions (trackLead) count as Google Ads conversions.
   window.gtag('event', 'whatsapp_click', eventData);
-
-  // Fire as Google Ads conversion
-  window.gtag('event', 'conversion', {
-    send_to: 'AW-18600717171/0u-xCPjsx8EdEPPWwaVF',
-    value: 50,
-    currency: 'INR',
-    transaction_id: `wa_${Date.now()}`,
-  });
 }
 
 /**
