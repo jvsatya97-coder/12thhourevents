@@ -82,9 +82,18 @@ function fmt(n: number) {
 }
 
 export default function AnalyticsWrapper() {
-  const [authed, setAuthed] = useState(false);
+  const [authed, setAuthed] = useState(() => {
+    try { return sessionStorage.getItem('12he_crm_auth') === '1'; } catch { return false; }
+  });
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState(false);
+
+  function doAuth() {
+    if (pin === ADMIN_PIN) {
+      try { sessionStorage.setItem('12he_crm_auth', '1'); } catch { /**/ }
+      setAuthed(true);
+    } else { setPinError(true); }
+  }
 
   if (!authed) return (
     <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4">
@@ -95,11 +104,11 @@ export default function AnalyticsWrapper() {
         <input
           type="password" placeholder="Enter PIN"
           value={pin} onChange={e => { setPin(e.target.value); setPinError(false); }}
-          onKeyDown={e => { if (e.key === 'Enter') { if (pin === ADMIN_PIN) setAuthed(true); else setPinError(true); } }}
+          onKeyDown={e => { if (e.key === 'Enter') doAuth(); }}
           className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-center text-xl tracking-widest mb-4 focus:outline-none focus:border-orange-400"
         />
         {pinError && <p className="text-red-500 text-sm mb-3">Wrong PIN</p>}
-        <button onClick={() => { if (pin === ADMIN_PIN) setAuthed(true); else setPinError(true); }}
+        <button onClick={doAuth}
           className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl transition">
           Enter →
         </button>

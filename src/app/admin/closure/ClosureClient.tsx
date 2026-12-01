@@ -78,8 +78,17 @@ function StatCard({ label, value, sub, icon, accent }: { label: string; value: s
 
 export default function ClosureClientWrapper() {
   const [pin, setPin] = useState('');
-  const [authed, setAuthed] = useState(false);
+  const [authed, setAuthed] = useState(() => {
+    try { return sessionStorage.getItem('12he_crm_auth') === '1'; } catch { return false; }
+  });
   const [err, setErr] = useState(false);
+
+  function doAuth() {
+    if (pin === ADMIN_PIN) {
+      try { sessionStorage.setItem('12he_crm_auth', '1'); } catch { /**/ }
+      setAuthed(true);
+    } else { setErr(true); }
+  }
 
   if (!authed) return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50 flex items-center justify-center p-4">
@@ -91,10 +100,10 @@ export default function ClosureClientWrapper() {
         <p className="text-sm text-gray-400 mb-6">12th Hour Events · Admin</p>
         <input type="password" placeholder="Enter PIN" value={pin}
           onChange={e => { setPin(e.target.value); setErr(false); }}
-          onKeyDown={e => { if (e.key === 'Enter') { if (pin === ADMIN_PIN) setAuthed(true); else setErr(true); } }}
+          onKeyDown={e => { if (e.key === 'Enter') doAuth(); }}
           className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-center text-xl tracking-widest mb-3 focus:outline-none focus:border-orange-400" />
         {err && <p className="text-red-500 text-sm mb-2">Wrong PIN</p>}
-        <button onClick={() => { if (pin === ADMIN_PIN) setAuthed(true); else setErr(true); }}
+        <button onClick={doAuth}
           className="w-full bg-orange-500 hover:bg-orange-600 text-white font-black py-3 rounded-xl transition shadow-md">
           Enter →
         </button>
