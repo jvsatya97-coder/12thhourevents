@@ -33,8 +33,33 @@ const productRedirects = [
 ];
 
 const nextConfig: NextConfig = {
-  images: { unoptimized: true },
+  images: {
+    unoptimized: true, // Netlify handles optimization via its image CDN
+    // Allow external image domains for Next/Image
+    remotePatterns: [
+      { protocol: 'https', hostname: 'res.cloudinary.com' },
+      { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
+      { protocol: 'https', hostname: 'drive.google.com' },
+    ],
+  },
   typescript: { ignoreBuildErrors: true },
+  // Add compression and performance headers
+  async headers() {
+    return [
+      {
+        source: '/api/products',
+        headers: [
+          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=60' },
+        ],
+      },
+      {
+        source: '/_next/static/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [...redirects, ...productRedirects];
   },

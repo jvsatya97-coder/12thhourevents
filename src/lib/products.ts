@@ -155,8 +155,8 @@ function parseProducts(raw: Record<string, string>[]): Product[] {
 export async function fetchProductsServer(): Promise<Product[]> {
   try {
     const res = await fetch(SHEET_URL, {
-      next: { revalidate: 300 }, // cache 5 minutes
-      headers: { 'Accept': 'application/json' },
+      next: { revalidate: 300 }, // Next.js ISR: cache 5 minutes server-side
+      headers: { 'Accept': 'application/json', 'User-Agent': '12HEServer/1.0' },
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -169,25 +169,44 @@ export async function fetchProductsServer(): Promise<Product[]> {
 
 // ── In-memory cache — products loaded once per browser session ───────────────
 let _cache: Product[] | null = null;
+let _cacheTs = 0;
 let _fetching: Promise<Product[]> | null = null;
+const CLIENT_TTL = 5 * 60 * 1000; // 5 min client-side cache
 
 export async function fetchProducts(): Promise<Product[]> {
-  if (_cache !== null) return _cache;
+  const now = Date.now();
+  if (_cache !== null && now - _cacheTs < CLIENT_TTL) return _cache;
   if (_fetching) return _fetching;
 
   _fetching = (async () => {
     try {
-      const res = await fetch(SHEET_URL, {
-        cache: 'no-store',
+      // Hit our own API proxy (/api/products) instead of Google directly.
+      // The proxy is cached server-side and served with CDN headers — much faster.
+      const base = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
+      const res = await fetch(`${base}/api/products`, {
+        // Use browser cache for 5 min; stale-while-revalidate allows instant returns
         headers: { 'Accept': 'application/json' },
-      });
+        next: typeof window === 'undefined' ? { revalidate: 300 } : undefined,
+      } as RequestInit);
       const data = await res.json();
-      if (!data?.products?.length) { _cache = []; return []; }
+      if (!data?.products?.length) { _cache = []; _cacheTs = now; return []; }
       _cache = parseProducts(data.products);
+      _cacheTs = now;
       return _cache;
     } catch {
-      _cache = [];
-      return [];
+      // Fallback: hit Google directly if our proxy fails
+      try {
+        const res = await fetch(SHEET_URL, { headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        if (!data?.products?.length) { _cache = []; _cacheTs = now; return []; }
+        _cache = parseProducts(data.products);
+        _cacheTs = now;
+        return _cache;
+      } catch {
+        _cache = [];
+        _cacheTs = now;
+        return [];
+      }
     } finally {
       _fetching = null;
     }
