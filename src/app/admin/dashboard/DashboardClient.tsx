@@ -178,12 +178,31 @@ function Dashboard() {
     // "booked" = only leads with status explicitly set to 'booked'
     const booked = filtered.filter(l => normStatus(l.status) === 'booked').length;
 
-    // Revenue
+    // Revenue — always merge from crmNotes JSON backup (same fix as LeadsClient/ClosureClient)
+    // so second-time edits that only update crmNotes are still reflected here
     let totalAmount = 0;
     let totalVendor = 0;
     filtered.forEach(l => {
-      const a = Number((l.amount || '').replace(/[^0-9.]/g, '')) || 0;
-      const v = Number((l.vendorAmount || '').replace(/[^0-9.]/g, '')) || 0;
+      let amount = l.amount || '';
+      let vendorAmount = l.vendorAmount || '';
+      if (l.crmNotes) {
+        try {
+          const parsed = JSON.parse(l.crmNotes);
+          if (parsed && parsed.booked) {
+            if (!amount && parsed.amount) amount = String(parsed.amount);
+            if (!vendorAmount && parsed.vendorAmount) vendorAmount = String(parsed.vendorAmount);
+            // Also use parsed values if they are larger (more up-to-date edit)
+            const sheetA = Number((amount).replace(/[^0-9.]/g, '')) || 0;
+            const jsonA = Number(String(parsed.amount || '').replace(/[^0-9.]/g, '')) || 0;
+            if (jsonA > sheetA) amount = String(parsed.amount);
+            const sheetV = Number((vendorAmount).replace(/[^0-9.]/g, '')) || 0;
+            const jsonV = Number(String(parsed.vendorAmount || '').replace(/[^0-9.]/g, '')) || 0;
+            if (jsonV > sheetV) vendorAmount = String(parsed.vendorAmount);
+          }
+        } catch { /* not JSON */ }
+      }
+      const a = Number((amount).replace(/[^0-9.]/g, '')) || 0;
+      const v = Number((vendorAmount).replace(/[^0-9.]/g, '')) || 0;
       totalAmount += a;
       totalVendor += v;
     });
