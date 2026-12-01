@@ -28,12 +28,12 @@ const PARTNERS = [
 
 export default function TrustBar() {
   return (
-    <div className="bg-[#0d0d0d] border-y border-white/[0.06] py-3 overflow-hidden relative">
+    <div className="bg-orange-50 border-y border-orange-100 py-3 overflow-hidden relative">
       {/* fade masks */}
       <div className="absolute left-0 top-0 bottom-0 w-16 z-10 pointer-events-none"
-        style={{ background: 'linear-gradient(to right, #0d0d0d, transparent)' }} />
+        style={{ background: 'linear-gradient(to right, #fff7ed, transparent)' }} />
       <div className="absolute right-0 top-0 bottom-0 w-16 z-10 pointer-events-none"
-        style={{ background: 'linear-gradient(to left, #0d0d0d, transparent)' }} />
+        style={{ background: 'linear-gradient(to left, #fff7ed, transparent)' }} />
 
       {/* Scrolling strip */}
       <div
@@ -45,10 +45,10 @@ export default function TrustBar() {
             key={i}
             className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-sm font-semibold flex-shrink-0 ${
               p.type === 'partner'
-                ? 'border-white/10 bg-white/5 text-white/60'
+                ? 'border-orange-200 bg-white text-gray-600'
                 : p.type === 'press'
-                ? 'border-orange-500/20 bg-orange-500/10 text-orange-400/80'
-                : 'border-green-500/20 bg-green-500/10 text-green-400/80'
+                ? 'border-orange-300 bg-orange-100 text-orange-600'
+                : 'border-green-300 bg-green-50 text-green-700'
             }`}
           >
             <span className="text-base">{p.emoji}</span>

@@ -57,9 +57,9 @@ const REVIEWS = [
 
 export default function PremiumTestimonials() {
   return (
-    <section className="py-14 md:py-20 bg-[#080808] overflow-hidden relative">
+    <section className="py-14 md:py-20 bg-orange-50 overflow-hidden relative">
       {/* Subtle radial glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] pointer-events-none opacity-20"
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] pointer-events-none opacity-10"
         style={{ background: 'radial-gradient(ellipse at 50% 0%, #ff6b00 0%, transparent 70%)' }} />
 
       <div className="relative z-10 max-w-screen-2xl mx-auto px-4">
@@ -69,7 +69,7 @@ export default function PremiumTestimonials() {
             <div className="inline-flex items-center gap-2 border border-orange-500/20 bg-orange-500/10 text-orange-400 rounded-full px-4 py-1.5 text-xs font-bold mb-4 tracking-widest uppercase">
               ⭐ Real Reviews
             </div>
-            <h2 className="text-3xl md:text-5xl font-extrabold text-white leading-tight">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 leading-tight">
               Loved by{' '}
               <span style={{ background: 'linear-gradient(135deg, #ff9800, #ff6b00)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                 5000+
@@ -79,7 +79,7 @@ export default function PremiumTestimonials() {
           </div>
 
           {/* Google Rating badge */}
-          <div className="flex-shrink-0 inline-flex items-center gap-4 bg-white/5 border border-white/10 rounded-2xl px-5 py-4">
+          <div className="flex-shrink-0 inline-flex items-center gap-4 bg-white border border-orange-200 rounded-2xl px-5 py-4 shadow-sm">
             {/* Google G icon */}
             <div className="w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-lg flex-shrink-0"
               style={{ background: 'conic-gradient(#4285f4 0deg 90deg, #34a853 90deg 180deg, #fbbc05 180deg 270deg, #ea4335 270deg 360deg)' }}>
@@ -87,10 +87,10 @@ export default function PremiumTestimonials() {
             </div>
             <div>
               <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="text-2xl font-extrabold text-white">4.9</span>
+                <span className="text-2xl font-extrabold text-gray-900">4.9</span>
                 <div className="text-yellow-400 text-sm leading-none">★★★★★</div>
               </div>
-              <div className="text-xs text-gray-400">5,000+ Google reviews</div>
+              <div className="text-xs text-gray-500">5,000+ Google reviews</div>
             </div>
           </div>
         </div>
@@ -103,11 +103,9 @@ export default function PremiumTestimonials() {
           {REVIEWS.map((r, i) => (
             <div
               key={i}
-              className="flex-shrink-0 rounded-2xl border border-white/8 p-5 flex flex-col gap-3 relative overflow-hidden transition-all duration-300 hover:-translate-y-1"
+              className="flex-shrink-0 rounded-2xl border border-orange-100 bg-white shadow-sm p-5 flex flex-col gap-3 relative overflow-hidden transition-all duration-300 hover:-translate-y-1"
               style={{
                 width: 290,
-                background: r.bg,
-                borderColor: 'rgba(255,255,255,0.08)',
               }}
             >
               {/* Gradient accent line at top */}
@@ -125,7 +123,7 @@ export default function PremiumTestimonials() {
               </div>
 
               {/* Review text */}
-              <p className="text-gray-200 text-sm leading-relaxed flex-1">
+              <p className="text-gray-600 text-sm leading-relaxed flex-1">
                 &ldquo;{r.text}&rdquo;
               </p>
 
@@ -135,7 +133,7 @@ export default function PremiumTestimonials() {
               </div>
 
               {/* Footer */}
-              <div className="flex items-center gap-2.5 pt-1 border-t border-white/[0.06]">
+              <div className="flex items-center gap-2.5 pt-1 border-t border-orange-100">
                 {/* Avatar */}
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0 bg-gradient-to-br ${r.color}`}
@@ -143,7 +141,7 @@ export default function PremiumTestimonials() {
                   {r.name[0]}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-white text-sm font-semibold truncate">{r.name}</div>
+                  <div className="text-gray-900 text-sm font-semibold truncate">{r.name}</div>
                   <div className="text-gray-500 text-xs">{r.city} · {r.date}</div>
                 </div>
                 <div className="text-[10px] text-orange-400/80 border border-orange-500/20 px-2 py-0.5 rounded-full whitespace-nowrap">

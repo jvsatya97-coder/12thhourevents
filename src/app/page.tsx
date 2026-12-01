@@ -96,19 +96,19 @@ export default async function Home() {
       <HomeHero />
 
       {/* Urgency strip */}
-      <section className="bg-red-600 py-2.5 text-white text-center text-sm font-semibold">
+      <section className="bg-orange-500 py-2.5 text-white text-center text-sm font-semibold">
         🔥 Weekend slots filling fast — <a href="https://wa.me/918073552837?text=Hi! I want to check slot availability." target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-red-200 transition">Check availability on WhatsApp →</a>
       </section>
 
       {/* Premium Stats bar */}
-      <section className="bg-[#0c0c0c] py-6 md:py-8">
+      <section className="bg-orange-50 border-b border-orange-100 py-6 md:py-8">
         <div className="max-w-5xl mx-auto px-4">
           <div className="grid grid-cols-4 gap-3 md:gap-6">
             {STATS.map((s, i) => (
               <div key={i} className="text-center py-2 px-1 relative group">
                 {/* Subtle separator */}
                 {i > 0 && (
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-px h-10 bg-white/[0.08] hidden md:block" />
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-px h-10 bg-orange-200 hidden md:block" />
                 )}
                 <div className="text-2xl mb-1.5">{s.icon}</div>
                 <div
@@ -117,7 +117,7 @@ export default async function Home() {
                 >
                   {s.val}
                 </div>
-                <div className="text-[10px] md:text-xs text-gray-500 font-semibold tracking-wide uppercase">{s.label}</div>
+                <div className="text-[10px] md:text-xs text-orange-700/70 font-semibold tracking-wide uppercase">{s.label}</div>
               </div>
             ))}
           </div>
@@ -297,14 +297,14 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Why Us — Premium dark */}
-      <section className="py-14 md:py-20 bg-[#080808]">
+      {/* Why Us */}
+      <section className="py-14 md:py-20 bg-white">
         <div className="max-w-screen-2xl mx-auto px-4">
           <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-2 border border-orange-500/30 bg-orange-500/10 text-orange-300 rounded-full px-4 py-1.5 text-xs font-bold mb-4 tracking-widest uppercase">
+            <div className="inline-flex items-center gap-2 border border-orange-400 bg-orange-50 text-orange-600 rounded-full px-4 py-1.5 text-xs font-bold mb-4 tracking-widest uppercase">
               🏆 Why 12th Hour
             </div>
-            <h2 className="text-3xl md:text-5xl font-extrabold text-white leading-tight mb-3">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-3">
               The Difference That<br />
               <span style={{ background: 'linear-gradient(135deg, #ff9800, #ff6b00)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                 Makes Memories
@@ -319,14 +319,11 @@ export default async function Home() {
             {WHY.map((w, i) => (
               <div
                 key={i}
-                className="group flex flex-col gap-3 p-5 md:p-6 rounded-2xl border border-white/[0.06] hover:border-orange-500/30 transition-all duration-300"
-                style={{
-                  background: 'rgba(255,255,255,0.025)',
-                }}
+                className="group flex flex-col gap-3 p-5 md:p-6 rounded-2xl border border-orange-100 hover:border-orange-400 hover:shadow-lg hover:shadow-orange-100 transition-all duration-300 bg-orange-50/50"
               >
                 <div className="text-3xl">{w.emoji}</div>
                 <div>
-                  <h3 className="font-bold text-white mb-1 text-sm md:text-base group-hover:text-orange-300 transition-colors">{w.title}</h3>
+                  <h3 className="font-bold text-gray-900 mb-1 text-sm md:text-base group-hover:text-orange-600 transition-colors">{w.title}</h3>
                   <p className="text-xs md:text-sm text-gray-500 leading-relaxed">{w.desc}</p>
                 </div>
               </div>
@@ -367,15 +364,15 @@ export default async function Home() {
       <TransformationGallery />
 
       {/* Testimonials — Premium */}
-      <section className="py-14 md:py-20 bg-[#0c0c0c]">
+      <section className="py-14 md:py-20 bg-orange-50">
         <div className="max-w-screen-2xl mx-auto px-4">
           {/* Header with Google badge */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 mb-10">
             <div>
-              <div className="inline-flex items-center gap-2 border border-orange-500/30 bg-orange-500/10 text-orange-300 rounded-full px-4 py-1.5 text-xs font-bold mb-4 tracking-widest uppercase">
+              <div className="inline-flex items-center gap-2 border border-orange-500/30 bg-orange-100 text-orange-600 rounded-full px-4 py-1.5 text-xs font-bold mb-4 tracking-widest uppercase">
                 💬 Customer Stories
               </div>
-              <h2 className="text-3xl md:text-5xl font-extrabold text-white leading-tight">
+              <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 leading-tight">
                 5000+ Celebrations,<br />
                 <span style={{ background: 'linear-gradient(135deg, #ff9800, #ff6b00)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                   5000+ Smiles
@@ -384,7 +381,7 @@ export default async function Home() {
             </div>
 
             {/* Google rating block */}
-            <div className="flex-shrink-0 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm p-5 flex items-center gap-4 md:min-w-[220px]">
+            <div className="flex-shrink-0 rounded-2xl border border-orange-200 bg-white shadow-sm p-5 flex items-center gap-4 md:min-w-[220px]">
               <div className="flex flex-col items-center">
                 <svg width="28" height="28" viewBox="0 0 48 48" className="mb-1" aria-label="Google">
                   <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.3 9 3.4l6.8-6.8C35.7 2.3 30.3 0 24 0 14.9 0 7.1 5.4 3.3 13.2l7.9 6.1C13.1 13.3 18.1 9.5 24 9.5z"/>
@@ -392,17 +389,17 @@ export default async function Home() {
                   <path fill="#FBBC05" d="M11.2 28.8A14.6 14.6 0 0 1 9.5 24c0-1.7.3-3.3.8-4.8L2.4 13.2A23.9 23.9 0 0 0 0 24c0 3.8.9 7.4 2.4 10.6l8.8-5.8z"/>
                   <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.5-4.9 2.4-8.4 2.4-5.9 0-10.9-3.9-12.7-9.2L3.3 35.5C7.1 42.6 14.9 48 24 48z"/>
                 </svg>
-                <div className="text-3xl font-black text-white leading-none">4.9</div>
+                <div className="text-3xl font-black text-gray-900 leading-none">4.9</div>
                 <div className="text-yellow-400 text-sm mt-0.5">★★★★★</div>
               </div>
               <div className="flex flex-col gap-1">
-                <div className="text-white/80 font-semibold text-sm">Google Reviews</div>
+                <div className="text-gray-800 font-semibold text-sm">Google Reviews</div>
                 <div className="text-gray-500 text-xs">5,000+ verified ratings</div>
                 <div className="mt-1 flex flex-col gap-1">
                   {[5, 4, 3].map(s => (
                     <div key={s} className="flex items-center gap-1.5">
                       <span className="text-[10px] text-gray-600 w-3">{s}</span>
-                      <div className="w-20 bg-white/8 rounded-full h-1">
+                      <div className="w-20 bg-orange-100 rounded-full h-1">
                         <div className="h-1 rounded-full bg-yellow-400" style={{ width: s === 5 ? '90%' : s === 4 ? '7%' : '3%' }} />
                       </div>
                     </div>
@@ -415,8 +412,8 @@ export default async function Home() {
           {/* Review cards — premium scrolling */}
           <div className="testimonials-scroll pb-3">
             {REVIEWS.map((r, i) => (
-              <div key={i} className="testimonial-card flex flex-col rounded-2xl border border-white/8 p-5"
-                style={{ background: 'rgba(255,255,255,0.03)', minWidth: 280 }}>
+              <div key={i} className="testimonial-card flex flex-col rounded-2xl border border-orange-100 bg-white shadow-sm p-5"
+                style={{ minWidth: 280 }}>
                 {/* Top: avatar + name + verified */}
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
@@ -427,7 +424,7 @@ export default async function Home() {
                       {r.name[0]}
                     </div>
                     <div>
-                      <div className="text-white font-semibold text-sm flex items-center gap-1.5">
+                      <div className="text-gray-900 font-semibold text-sm flex items-center gap-1.5">
                         {r.name}
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="#34d399" aria-label="Verified">
                           <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
@@ -440,7 +437,7 @@ export default async function Home() {
                 </div>
 
                 {/* Quote */}
-                <p className="text-gray-300 text-sm leading-relaxed flex-1 mb-4">
+                <p className="text-gray-600 text-sm leading-relaxed flex-1 mb-4">
                   &ldquo;{r.text}&rdquo;
                 </p>
 

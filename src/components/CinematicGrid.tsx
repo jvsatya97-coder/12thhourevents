@@ -54,15 +54,15 @@ const CAT_COLORS: Record<string, string> = {
 
 export default function CinematicGrid() {
   return (
-    <section className="py-14 md:py-20 bg-[#0c0c0c]">
+    <section className="py-14 md:py-20 bg-white">
       <div className="max-w-screen-2xl mx-auto px-4">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
           <div>
-            <div className="inline-flex items-center gap-2 border border-orange-500/30 bg-orange-500/10 text-orange-300 rounded-full px-4 py-1.5 text-xs font-bold mb-4 tracking-widest uppercase">
+            <div className="inline-flex items-center gap-2 border border-orange-300 bg-orange-100 text-orange-600 rounded-full px-4 py-1.5 text-xs font-bold mb-4 tracking-widest uppercase">
               📸 Real Setups
             </div>
-            <h2 className="text-3xl md:text-5xl font-extrabold text-white leading-tight">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 leading-tight">
               Setups We&apos;ve<br />
               <span style={{ background: 'linear-gradient(135deg, #ff6b00, #ff3c78)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                 Created for You
@@ -72,7 +72,7 @@ export default function CinematicGrid() {
           <a
             href="https://wa.me/918073552837?text=Hi! I saw your setups and want to book a decoration. Can you help?"
             target="_blank" rel="noopener noreferrer"
-            className="flex-shrink-0 inline-flex items-center gap-2 font-bold text-sm px-6 py-3 rounded-full text-white border border-white/20 hover:border-orange-500/60 hover:bg-orange-500/10 transition"
+            className="flex-shrink-0 inline-flex items-center gap-2 font-bold text-sm px-6 py-3 rounded-full text-white border border-orange-500 bg-orange-500 hover:bg-orange-600 transition"
           >
             💬 Get a Custom Quote →
           </a>

@@ -94,28 +94,28 @@ export default function ThemeStylePicker() {
   const current = STYLES[active];
 
   return (
-    <section className="py-14 md:py-20 bg-[#0c0c0c] overflow-hidden relative">
+    <section className="py-14 md:py-20 bg-white overflow-hidden relative">
       {/* Ambient glow behind active card */}
       <div
         className="absolute inset-0 pointer-events-none transition-all duration-700"
         style={{
           background: `radial-gradient(ellipse 60% 50% at 50% 50%, ${current.glow} 0%, transparent 70%)`,
-          opacity: 0.25,
+          opacity: 0.08,
         }}
       />
 
       <div className="relative z-10 max-w-screen-2xl mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 border border-white/10 bg-white/5 text-white/60 rounded-full px-4 py-1.5 text-xs font-bold mb-5 tracking-widest uppercase">
+          <div className="inline-flex items-center gap-2 border border-orange-200 bg-orange-100 text-orange-600 rounded-full px-4 py-1.5 text-xs font-bold mb-5 tracking-widest uppercase">
             🎨 Pick Your Aesthetic
           </div>
-          <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-3 leading-tight">
+          <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-3 leading-tight">
             What&apos;s Your
             <span className={`ml-3 bg-gradient-to-r ${current.color} bg-clip-text text-transparent`}>
               {current.label} {current.sub}
             </span>
-            <span className="text-white"> Vibe?</span>
+            <span className="text-gray-900"> Vibe?</span>
           </h2>
           <p className="text-gray-500 text-sm md:text-base max-w-xl mx-auto">
             Tap a style to see real setups, what&apos;s included, and browse matching packages.
@@ -131,7 +131,7 @@ export default function ThemeStylePicker() {
               className={`flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-full border text-sm font-semibold transition-all duration-200 ${
                 active === i
                   ? 'text-white scale-105 shadow-lg'
-                  : 'border-white/10 text-white/50 bg-white/5 hover:border-white/25 hover:text-white/80'
+                  : 'border-gray-200 text-gray-500 bg-gray-50 hover:border-orange-300 hover:text-gray-700'
               }`}
               style={active === i ? {
                 background: `linear-gradient(135deg, ${s.color.includes('rose') ? '#e11d48,#ec4899' : s.color.includes('amber') ? '#d97706,#fbbf24' : s.color.includes('slate') ? '#475569,#94a3b8' : s.color.includes('orange') ? '#ea580c,#f59e0b' : s.color.includes('purple') ? '#7c3aed,#ec4899' : '#5b21b6,#4338ca'})`,
@@ -178,19 +178,19 @@ export default function ThemeStylePicker() {
           </div>
 
           {/* Right: description + CTA */}
-          <div className="text-white">
+          <div className="text-gray-900">
             <div className="text-5xl mb-5">{current.emoji}</div>
             <h3 className={`text-3xl md:text-4xl font-extrabold mb-4 bg-gradient-to-r ${current.color} bg-clip-text text-transparent`}>
               {current.label} {current.sub}
             </h3>
-            <p className="text-gray-300 text-base leading-relaxed mb-7">
+            <p className="text-gray-600 text-base leading-relaxed mb-7">
               {current.desc}
             </p>
 
             {/* What's included dots */}
             <ul className="space-y-2.5 mb-8">
               {current.tags.map(tag => (
-                <li key={tag} className="flex items-center gap-3 text-sm text-gray-200">
+                <li key={tag} className="flex items-center gap-3 text-sm text-gray-700">
                   <span
                     className="w-1.5 h-1.5 rounded-full flex-shrink-0"
                     style={{ background: `linear-gradient(135deg, ${current.glow}, ${current.glow})`, boxShadow: `0 0 6px ${current.glow}` }}
