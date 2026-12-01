@@ -67,7 +67,7 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
       const script = document.createElement('script');
       const cb = `_sc_${Date.now()}`;
       (window as Record<string, unknown>)[cb] = () => { delete (window as Record<string, unknown>)[cb]; if (script.parentNode) script.parentNode.removeChild(script); };
-      script.src = `${LEADS_URL}?${new URLSearchParams({ ...payload, callback: cb }).toString()}`;
+      script.src = `${LEADS_URL}?${new URLSearchParams({ action: 'createLead', ...payload, callback: cb }).toString()}`;
       document.head.appendChild(script);
     } catch { /* silent */ }
   };

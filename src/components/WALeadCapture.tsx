@@ -28,7 +28,7 @@ function submitWALead(payload: Record<string, string>) {
       delete (window as Record<string, unknown>)[cb];
       if (script.parentNode) script.parentNode.removeChild(script);
     };
-    const params = new URLSearchParams({ ...payload, callback: cb });
+    const params = new URLSearchParams({ action: 'createLead', ...payload, callback: cb });
     script.src = `${LEADS_URL}?${params.toString()}&t=${Date.now()}`;
     script.onerror = () => {
       delete (window as Record<string, unknown>)[cb];

@@ -8,7 +8,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
 
     // Build GAS URL — server-side fetch has no CORS restrictions
-    const params = new URLSearchParams({ ...body, callback: '_' });
+    // action=createLead tells the GAS script to append a new row
+    const params = new URLSearchParams({ action: 'createLead', ...body, callback: '_' });
     const url = `${LEADS_URL}?${params.toString()}`;
 
     const res = await fetch(url, {

@@ -303,7 +303,8 @@ function jsonp(url: string, params: Record<string, string>, timeoutMs = 8000): P
       reject(new Error('script_error'));
     };
 
-    const qs = new URLSearchParams({ ...params, callback: cbName }).toString();
+    // action=createLead tells GAS to append a new row to the leads sheet
+    const qs = new URLSearchParams({ action: 'createLead', ...params, callback: cbName }).toString();
     script.src = `${url}?${qs}`;
     document.head.appendChild(script);
   });
