@@ -1077,19 +1077,21 @@ function LeadsCRM() {
       const raw = await getLeadsFromSheet(LEADS_URL);
       // Enrich leads: if GAS doesn't return financial fields, fall back to crmNotes JSON
       const data = raw.map(l => {
-        // If financial fields already present from GAS, keep them
-        if (l.amount || l.vendorAmount || l.profit) return l;
-        // Try to parse crmNotes as booking JSON (stored during booking)
+        // Try to parse crmNotes as booking JSON to fill in any missing financial fields
+        // Always do this — GAS may return amount/profit but not advance if that column is missing
         if (l.crmNotes) {
           try {
             const parsed = JSON.parse(l.crmNotes);
             if (parsed && parsed.booked) {
               return {
                 ...l,
-                amount: parsed.amount ? String(parsed.amount) : l.amount,
-                vendorAmount: parsed.vendorAmount ? String(parsed.vendorAmount) : l.vendorAmount,
-                profit: parsed.profit ? String(parsed.profit) : l.profit,
-                advance: parsed.advance ? String(parsed.advance) : l.advance,
+                amount:       (l.amount       || (parsed.amount       ? String(parsed.amount)       : '')),
+                vendorAmount: (l.vendorAmount  || (parsed.vendorAmount ? String(parsed.vendorAmount) : '')),
+                profit:       (l.profit        || (parsed.profit       ? String(parsed.profit)       : '')),
+                // Always prefer crmNotes advance if sheet advance is missing/zero
+                advance:      (l.advance && Number(l.advance) > 0)
+                                ? l.advance
+                                : (parsed.advance ? String(parsed.advance) : l.advance),
               };
             }
           } catch { /* not JSON, leave as-is */ }
