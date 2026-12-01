@@ -8,7 +8,6 @@ import StickyCategories from '@/components/StickyCategories';
 import Footer from '@/components/Footer';
 import WAChat from '@/components/WAChat';
 import WALeadCapture from '@/components/WALeadCapture';
-import CityDealsBanner from '@/components/CityDealsBanner';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import BackToTop from '@/components/BackToTop';
 import CompareDrawer from '@/components/CompareDrawer';
@@ -178,7 +177,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Suspense fallback={null}><UtmCapture /></Suspense>
             <Navbar />
             <StickyCategories />
-            <CityDealsBanner />
             <main>{children}</main>
             <Footer />
             <WAChat />
