@@ -254,6 +254,11 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
   const [enquireOpen, setEnquireOpen] = useState(false);
   const [cityModalOpen, setCityModalOpen] = useState(false);
   const { city: ctxCity, cityName, setCity } = useCity();
+
+  // Scroll to top whenever the product id changes (mobile navigation fix)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [id]);
   // On city-specific product URLs, use the URL city (initialCity) as source of truth
   const city = initialCity || ctxCity;
 
