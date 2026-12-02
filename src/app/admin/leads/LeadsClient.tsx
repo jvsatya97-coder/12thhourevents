@@ -1056,7 +1056,7 @@ function LeadsCRM() {
   const [cancelTarget, setCancelTarget] = useState<Lead | null>(null);
 
   // Filters
-  const [filterStatus,     setFilterStatus]     = useState('initiations');
+  const [filterStatus,     setFilterStatus]     = useState('all');
   const [filterAgent,      setFilterAgent]       = useState('all');
   const [filterSource,     setFilterSource]      = useState<'all' | SourceType>('all');
   const [filterFollowFrom, setFilterFollowFrom] = useState('');
