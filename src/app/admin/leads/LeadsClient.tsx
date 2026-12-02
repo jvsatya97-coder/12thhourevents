@@ -1055,15 +1055,25 @@ function LeadsCRM() {
   // Cancel modal state
   const [cancelTarget, setCancelTarget] = useState<Lead | null>(null);
 
-  // Filters
-  const [filterStatus,     setFilterStatus]     = useState('all');
-  const [filterAgent,      setFilterAgent]       = useState('all');
-  const [filterSource,     setFilterSource]      = useState<'all' | SourceType>('all');
-  const [filterFollowFrom, setFilterFollowFrom] = useState('');
-  const [filterFollowTo,   setFilterFollowTo]   = useState('');
-  const [searchMobile,     setSearchMobile]     = useState('');
-  const [pageSize,         setPageSize]         = useState(25);
+  // Filters — persisted in sessionStorage so they survive refresh
+  const ss = (k: string, def: string) => { try { return sessionStorage.getItem('12he_leads_' + k) ?? def; } catch { return def; } };
+  const [filterStatus,     setFilterStatus]     = useState(() => ss('status', 'initiations'));
+  const [filterAgent,      setFilterAgent]       = useState(() => ss('agent', 'all'));
+  const [filterSource,     setFilterSource]      = useState<'all' | SourceType>(() => ss('source', 'all') as 'all' | SourceType);
+  const [filterFollowFrom, setFilterFollowFrom] = useState(() => ss('followFrom', ''));
+  const [filterFollowTo,   setFilterFollowTo]   = useState(() => ss('followTo', ''));
+  const [searchMobile,     setSearchMobile]     = useState(() => ss('mobile', ''));
+  const [pageSize,         setPageSize]         = useState(() => Number(ss('pageSize', '25')));
   const [tableSearch,      setTableSearch]      = useState('');
+
+  // Persist filter changes
+  const setFS = (v: string) => { setFilterStatus(v);     try { sessionStorage.setItem('12he_leads_status',     v); } catch {} };
+  const setFA = (v: string) => { setFilterAgent(v);      try { sessionStorage.setItem('12he_leads_agent',      v); } catch {} };
+  const setFSrc = (v: 'all' | SourceType) => { setFilterSource(v); try { sessionStorage.setItem('12he_leads_source', v); } catch {} };
+  const setFFFrom = (v: string) => { setFilterFollowFrom(v); try { sessionStorage.setItem('12he_leads_followFrom', v); } catch {} };
+  const setFFTo   = (v: string) => { setFilterFollowTo(v);   try { sessionStorage.setItem('12he_leads_followTo',   v); } catch {} };
+  const setSM = (v: string) => { setSearchMobile(v);     try { sessionStorage.setItem('12he_leads_mobile',     v); } catch {} };
+  const setPS = (v: number) => { setPageSize(v);         try { sessionStorage.setItem('12he_leads_pageSize',   String(v)); } catch {} };
 
   const knownRowsRef = useRef<Set<number> | null>(null);
   const [newRowIds, setNewRowIds] = useState<Set<number>>(new Set());
@@ -1262,7 +1272,7 @@ function LeadsCRM() {
             {/* Status */}
             <div className="flex flex-col gap-1 min-w-[180px]">
               <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</label>
-              <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
+              <select value={filterStatus} onChange={e => setFS(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-orange-400 bg-white">
                 <option value="all">— All Statuses —</option>
                 <option value="initiations">Initiations</option>
@@ -1275,7 +1285,7 @@ function LeadsCRM() {
             {/* Source filter */}
             <div className="flex flex-col gap-1 min-w-[200px]">
               <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Lead Source</label>
-              <select value={filterSource} onChange={e => setFilterSource(e.target.value as 'all' | SourceType)}
+              <select value={filterSource} onChange={e => setFSrc(e.target.value as 'all' | SourceType)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-orange-400 bg-white">
                 <option value="all">— All Sources ({leads.length})</option>
                 <option value="google">🔍 Google Ads ({sourceCounts['google'] || 0})</option>
@@ -1290,19 +1300,19 @@ function LeadsCRM() {
             {/* Follow-up date range */}
             <div className="flex flex-col gap-1">
               <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Follow-Up From</label>
-              <input type="date" value={filterFollowFrom} onChange={e => setFilterFollowFrom(e.target.value)}
+              <input type="date" value={filterFollowFrom} onChange={e => setFFFrom(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400" />
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Follow-Up To</label>
-              <input type="date" value={filterFollowTo} onChange={e => setFilterFollowTo(e.target.value)}
+              <input type="date" value={filterFollowTo} onChange={e => setFFTo(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400" />
             </div>
 
             {/* Agent */}
             <div className="flex flex-col gap-1 min-w-[180px]">
               <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Agent</label>
-              <select value={filterAgent} onChange={e => setFilterAgent(e.target.value)}
+              <select value={filterAgent} onChange={e => setFA(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm font-medium outline-none focus:border-orange-400 bg-white">
                 <option value="all">— All Agents —</option>
                 {agents.map(a => <option key={a} value={a}>{a}</option>)}
@@ -1313,13 +1323,13 @@ function LeadsCRM() {
             <div className="flex flex-col gap-1">
               <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Mobile</label>
               <input type="tel" placeholder="Search mobile…" value={searchMobile}
-                onChange={e => setSearchMobile(e.target.value)}
+                onChange={e => setSM(e.target.value)}
                 className="border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400 w-40" />
             </div>
 
             {/* Clear */}
-            {(filterStatus !== 'all' || filterAgent !== 'all' || filterSource !== 'all' || filterFollowFrom || filterFollowTo || searchMobile) && (
-              <button onClick={() => { setFilterStatus('all'); setFilterAgent('all'); setFilterSource('all'); setFilterFollowFrom(''); setFilterFollowTo(''); setSearchMobile(''); }}
+            {(filterStatus !== 'initiations' || filterAgent !== 'all' || filterSource !== 'all' || filterFollowFrom || filterFollowTo || searchMobile) && (
+              <button onClick={() => { setFS('initiations'); setFA('all'); setFSrc('all'); setFFFrom(''); setFFTo(''); setSM(''); }}
                 className="text-xs text-red-500 border border-red-200 px-3 py-2 rounded-lg hover:bg-red-50 transition mt-auto font-medium">
                 ✕ Clear Filters
               </button>
@@ -1346,7 +1356,7 @@ function LeadsCRM() {
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap bg-gray-50">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-gray-700">Show</span>
-              <select value={pageSize} onChange={e => setPageSize(Number(e.target.value))}
+              <select value={pageSize} onChange={e => setPS(Number(e.target.value))}
                 className="border border-gray-200 rounded-lg px-2 py-1 text-sm outline-none focus:border-orange-400 bg-white">
                 {[10, 25, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
               </select>
