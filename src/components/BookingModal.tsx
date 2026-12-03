@@ -45,24 +45,27 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
   const [mounted, setMounted] = useState(false);
   const softCapturedRef = useRef(false);
   const formSubmittedRef = useRef(false); // set true on submit — prevents soft-capture duplicate
+  const latestPhoneRef = useRef('');      // tracks latest typed phone for close-time soft capture
+  const latestNameRef = useRef('');
   useEffect(() => { setMounted(true); }, []);
 
-  // Soft capture — save as soon as valid phone is typed, only if form NOT submitted
-  const trySoftCapture = (phone: string) => {
-    if (softCapturedRef.current) return; // only once per modal open
-    if (formSubmittedRef.current) return; // skip if user already submitted the full form
-    const digits = phone.replace(/\D/g, '').slice(-10);
-    if (!/^[6-9]\d{9}$/.test(digits)) return;
+  // Soft capture — fires when modal is closed WITHOUT submitting.
+  // Avoids the onBlur race condition where blur fires just before submit click.
+  const trySoftCaptureOnClose = (currentCity: string, currentPrice: string) => {
+    if (softCapturedRef.current) return;  // already captured
+    if (formSubmittedRef.current) return; // user submitted — full lead already saved
+    const digits = latestPhoneRef.current.replace(/\D/g, '').slice(-10);
+    if (!/^[6-9]\d{9}$/.test(digits)) return; // no valid phone typed
     softCapturedRef.current = true;
     const utms = getStoredUtm();
     const payload = {
-      name: form.name || '(not provided)',
+      name: latestNameRef.current || '(not provided)',
       phone: digits,
-      city,
+      city: currentCity,
       product: product.name,
-      price,
+      price: currentPrice,
       source: 'soft-capture',
-      notes: 'User typed phone but did not submit',
+      notes: 'User typed phone but closed modal without submitting',
       ...utms,
     };
     try {
@@ -81,6 +84,9 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
   const f = (k: keyof typeof form, v: string) => {
     setForm(p => ({ ...p, [k]: v }));
     if (errors[k]) setErrors(p => ({ ...p, [k]: '' }));
+    // Track name/phone in refs for close-time soft capture
+    if (k === 'phone') latestPhoneRef.current = v;
+    if (k === 'name') latestNameRef.current = v;
   };
 
   const handleCityChange = (slug: string) => {
@@ -144,6 +150,12 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
     setStep(2);
   };
 
+  // handleClose fires soft capture when form modal is dismissed without submitting
+  const handleClose = () => {
+    trySoftCaptureOnClose(city, price);
+    onClose();
+  };
+
   if (!mounted) return null;
 
   if (step === 2) return createPortal(
@@ -166,7 +178,7 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4" onClick={handleClose}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div className="relative bg-white rounded-t-3xl sm:rounded-2xl w-full sm:max-w-sm shadow-2xl max-h-[92vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}>
@@ -174,7 +186,7 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
         {/* Header */}
         <div className="sticky top-0 bg-white rounded-t-2xl px-5 py-4 border-b border-gray-100 flex items-center justify-between">
           <h2 className="text-lg font-extrabold text-gray-800">{isEnquiry ? '💬 Enquire About This' : '📋 Book This Package'}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl w-8 h-8 flex items-center justify-center">✕</button>
+          <button onClick={handleClose} className="text-gray-400 hover:text-gray-600 text-xl w-8 h-8 flex items-center justify-center">✕</button>
         </div>
 
         {/* Package info */}
@@ -215,7 +227,6 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
             <label className="block text-xs font-semibold text-gray-600 mb-1.5">Phone Number <span className="text-red-400">*</span></label>
             <input
               value={form.phone} onChange={e => f('phone', e.target.value)}
-              onBlur={e => trySoftCapture(e.target.value)}
               placeholder="10-digit mobile number"
               type="tel" inputMode="numeric" maxLength={13}
               className={`w-full border-2 rounded-xl px-4 py-2.5 text-sm focus:outline-none transition-colors ${errors.phone ? 'border-red-300 bg-red-50' : 'border-gray-200 focus:border-orange-400'}`}

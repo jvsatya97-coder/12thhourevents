@@ -80,13 +80,18 @@ export default function WALeadCapture() {
     };
   }, [handleTrigger]);
 
-  const close = () => setTrigger(null);
+  // Soft capture — fires only when popup is closed WITHOUT submitting
+  // We store the latest phone/name in a ref so close() can read it
+  const latestPhoneRef = useRef('');
+  const latestNameRef = useRef('');
 
-  const trySoftCapture = (phone: string, name: string) => {
-    if (softCapturedRef.current) return;
-    if (formSubmittedRef.current) return; // skip if user already submitted the full form
+  const trySoftCaptureOnClose = () => {
+    if (softCapturedRef.current) return;    // already captured
+    if (formSubmittedRef.current) return;   // user submitted — full lead already saved
+    const phone = latestPhoneRef.current;
+    const name = latestNameRef.current;
     const digits = phone.replace(/\D/g, '').slice(-10);
-    if (!/^[6-9]\d{9}$/.test(digits)) return;
+    if (!/^[6-9]\d{9}$/.test(digits)) return; // not a valid phone — nothing to capture
     softCapturedRef.current = true;
     const utms = getStoredUtm();
     const cityName = CITIES.find(c => c.slug === form.city)?.name || form.city || '';
@@ -96,9 +101,14 @@ export default function WALeadCapture() {
       city: form.city || '',
       product: trigger?.label || 'WhatsApp Enquiry',
       source: 'soft-capture',
-      notes: `Typed phone in WA popup (${trigger?.source || 'wa-button'}). City: ${cityName}`,
+      notes: `Typed phone in WA popup but closed without submitting (${trigger?.source || 'wa-button'}). City: ${cityName}`,
       ...utms,
     });
+  };
+
+  const close = () => {
+    trySoftCaptureOnClose(); // capture if user typed phone but is now closing
+    setTrigger(null);
   };
 
   const validate = () => {
@@ -234,7 +244,7 @@ export default function WALeadCapture() {
             <input
               autoFocus
               value={form.name}
-              onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setErrors(er => ({ ...er, name: '' })); }}
+              onChange={e => { latestNameRef.current = e.target.value; setForm(f => ({ ...f, name: e.target.value })); setErrors(er => ({ ...er, name: '' })); }}
               placeholder="Enter your name"
               className={`w-full border-2 rounded-xl px-4 py-2.5 text-sm focus:outline-none transition-colors ${errors.name ? 'border-red-300 bg-red-50' : 'border-gray-200 focus:border-green-500'}`}
             />
@@ -246,8 +256,7 @@ export default function WALeadCapture() {
             <label className="block text-xs font-semibold text-gray-600 mb-1.5">Phone Number <span className="text-red-400">*</span></label>
             <input
               value={form.phone}
-              onChange={e => { setForm(f => ({ ...f, phone: e.target.value })); setErrors(er => ({ ...er, phone: '' })); }}
-              onBlur={e => trySoftCapture(e.target.value, form.name)}
+              onChange={e => { latestPhoneRef.current = e.target.value; setForm(f => ({ ...f, phone: e.target.value })); setErrors(er => ({ ...er, phone: '' })); }}
               placeholder="10-digit mobile number"
               type="tel" inputMode="numeric" maxLength={13}
               className={`w-full border-2 rounded-xl px-4 py-2.5 text-sm focus:outline-none transition-colors ${errors.phone ? 'border-red-300 bg-red-50' : 'border-gray-200 focus:border-green-500'}`}
