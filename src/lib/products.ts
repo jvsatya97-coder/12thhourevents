@@ -1,25 +1,35 @@
 import { SHEET_URL, LEADS_URL, WA_NUM } from './config';
 
 /**
+ * Extract the filename from a Cloudinary URL and return a local /products/ path.
+ * e.g. https://res.cloudinary.com/w1ficzbb/image/upload/v123/12he_products/abc123.png
+ *   → /products/abc123.png
+ */
+function cloudinaryToLocal(url: string): string {
+  // Match the public_id part after the folder prefix, with optional version
+  const m = url.match(/\/12he_products\/(.+)$/);
+  if (!m) return url;
+  const filename = m[1]; // e.g. "abc123.png" or "abc123" (no extension)
+  // If no extension, Cloudinary defaults to the format in the URL or jpg
+  const hasExt = /\.[a-z0-9]+$/i.test(filename);
+  // Strip any Cloudinary transforms that might appear before the filename
+  const cleanFilename = filename.replace(/^[^.]+,/, '').replace(/^v\d+\//, '');
+  return `/products/${hasExt ? cleanFilename : cleanFilename + '.jpg'}`;
+}
+
+/**
  * Transform any image URL to a consistent, optimized version.
- * - Cloudinary: injects c_fill,w_600,h_600,g_auto (smart square crop)
- * - Google Drive: converts to uc?export=view
+ * - Cloudinary: maps to local /products/ static file (hosted on Netlify)
+ * - Google Drive: converts to lh3 CDN URL
  * - Everything else: returned as-is
  */
 export function toImgUrl(url: string): string {
   if (!url) return '';
   const u = url.trim();
 
-  // ── Cloudinary ──────────────────────────────────────────────────────────
+  // ── Cloudinary → local Netlify static file ──────────────────────────────
   if (u.includes('res.cloudinary.com')) {
-    // Insert transforms right after /upload/, preserving version number (v123456/)
-    return u.replace(
-      /(\/image\/upload\/)((?:v\d+\/)?)(.+)/,
-      (_full, prefix, version, rest) => {
-        if (rest.startsWith('c_fill')) return _full; // already transformed
-        return `${prefix}c_fill,w_600,h_600,g_auto,q_auto,f_auto/${version}${rest}`;
-      }
-    );
+    return cloudinaryToLocal(u);
   }
 
   // ── Google Drive ────────────────────────────────────────────────────────
@@ -34,20 +44,12 @@ export function toImgUrl(url: string): string {
   return u;
 }
 
-/** Make a thumbnail version of a Cloudinary URL (smaller, faster for card grids) */
+/** Make a thumbnail version of a URL (for card grids).
+ *  Cloudinary images are now local static files — same path, no resizing needed.
+ *  Netlify's image CDN will handle serving efficiently. */
 export function toThumbUrl(url: string): string {
   if (!url) return '';
-  if (url.includes('res.cloudinary.com')) {
-    // Same approach as toImgUrl but 400x400 for card grids
-    return url.replace(
-      /(\/image\/upload\/)((?:v\d+\/)?)(.+)/,
-      (_full, prefix, version, rest) => {
-        // Strip any existing transforms first, then apply thumb size
-        const cleanRest = rest.startsWith('c_fill') ? rest.replace(/^[^/]+\//, '') : rest;
-        return `${prefix}c_fill,w_400,h_400,g_auto,q_auto,f_auto/${version}${cleanRest}`;
-      }
-    );
-  }
+  // Both full and thumb now use the same local file
   return toImgUrl(url);
 }
 
@@ -67,10 +69,9 @@ function getDriveId(url: string): string | null {
 export function getImgFallbacks(url: string): string[] {
   if (!url) return [];
 
-  // Cloudinary: try original URL without transforms as fallback
-  if (url.includes('res.cloudinary.com') && url.includes('c_fill')) {
-    const original = url.replace(/(\/image\/upload\/)c_fill[^/]*\//, '$1');
-    return [original];
+  // Local product images have no fallback needed (served from Netlify static)
+  if (url.startsWith('/products/')) {
+    return [];
   }
 
   // Google Drive fallbacks (primary is now lh3 =w800; fall back to thumbnail then uc)
