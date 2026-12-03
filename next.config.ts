@@ -48,7 +48,9 @@ const nextConfig: NextConfig = {
       {
         source: '/api/products',
         headers: [
-          { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=60' },
+          // CDN caches for 10 min; serves stale for up to 1 hr while refreshing in background.
+          // This means most visitors get instant responses from Netlify's edge — no GAS cold start.
+          { key: 'Cache-Control', value: 'public, s-maxage=600, stale-while-revalidate=3600' },
         ],
       },
       {
