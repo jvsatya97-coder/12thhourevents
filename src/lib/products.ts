@@ -342,31 +342,35 @@ function backupLeadLocally(payload: Record<string, string>) {
   } catch { /* storage unavailable */ }
 }
 
-/** Submit lead via server-side API route (no CORS issues) with fallback to direct JSONP */
-async function submitWithRetry(payload: Record<string, string>, attempts = 3): Promise<boolean> {
+/** Submit lead via server-side API route (no CORS issues) with fallback to direct JSONP.
+ *  Uses a dedup_id so GAS can ignore exact duplicates (same phone + timestamp window). */
+async function submitWithRetry(payload: Record<string, string>, attempts = 2): Promise<boolean> {
+  // Add a dedup key so GAS can skip exact duplicates (e.g. double-tap, retry storm)
+  const dedupPayload = { ...payload, dedup_id: `${payload.phone}_${Math.floor(Date.now() / 30000)}` };
+
+  // Try the server-side proxy first (no CORS, reliable)
   for (let i = 0; i < attempts; i++) {
     try {
-      // Primary: server-side API route — no CORS, no browser restrictions
       const res = await fetch('/api/submit-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(dedupPayload),
         signal: AbortSignal.timeout(15000),
       });
       if (res.ok) {
         const data = await res.json();
         if (data.ok) return true;
       }
-    } catch { /* network or timeout */ }
-
-    // Fallback: direct JSONP from browser
-    try {
-      const result = await jsonp(LEADS_URL, payload, 10000);
-      if (result && result.ok !== false) return true;
-    } catch { /* also failed */ }
-
-    if (i < attempts - 1) await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+    } catch { /* network or timeout — fall through to retry */ }
+    if (i < attempts - 1) await new Promise(r => setTimeout(r, 2000));
   }
+
+  // Fallback: direct JSONP from browser (only if server proxy failed entirely)
+  try {
+    const result = await jsonp(LEADS_URL, dedupPayload, 12000);
+    if (result && result.ok !== false) return true;
+  } catch { /* also failed */ }
+
   return false;
 }
 

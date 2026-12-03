@@ -44,11 +44,13 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [mounted, setMounted] = useState(false);
   const softCapturedRef = useRef(false);
+  const formSubmittedRef = useRef(false); // set true on submit — prevents soft-capture duplicate
   useEffect(() => { setMounted(true); }, []);
 
-  // Soft capture — save as soon as valid phone is typed, even if form not submitted
+  // Soft capture — save as soon as valid phone is typed, only if form NOT submitted
   const trySoftCapture = (phone: string) => {
     if (softCapturedRef.current) return; // only once per modal open
+    if (formSubmittedRef.current) return; // skip if user already submitted the full form
     const digits = phone.replace(/\D/g, '').slice(-10);
     if (!/^[6-9]\d{9}$/.test(digits)) return;
     softCapturedRef.current = true;
@@ -100,6 +102,7 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
     setLoading(true);
+    formSubmittedRef.current = true; // prevent soft-capture from also firing
 
     // Fire conversion tracking BEFORE opening WhatsApp
     // Pass phone + name so Google can use enhanced conversions to match

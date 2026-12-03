@@ -52,6 +52,7 @@ export default function WALeadCapture() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const softCapturedRef = useRef(false);
+  const formSubmittedRef = useRef(false); // prevents soft-capture duplicate on submit
 
   useEffect(() => {
     setMounted(true);
@@ -68,6 +69,7 @@ export default function WALeadCapture() {
     setErrors({});
     setLoading(false);
     softCapturedRef.current = false;
+    formSubmittedRef.current = false;
   }, []);
 
   useEffect(() => {
@@ -82,6 +84,7 @@ export default function WALeadCapture() {
 
   const trySoftCapture = (phone: string, name: string) => {
     if (softCapturedRef.current) return;
+    if (formSubmittedRef.current) return; // skip if user already submitted the full form
     const digits = phone.replace(/\D/g, '').slice(-10);
     if (!/^[6-9]\d{9}$/.test(digits)) return;
     softCapturedRef.current = true;
@@ -112,6 +115,7 @@ export default function WALeadCapture() {
     if (Object.keys(errs).length) { setErrors(errs); return; }
 
     setLoading(true);
+    formSubmittedRef.current = true; // prevent soft-capture from also firing
 
     const digits = form.phone.replace(/\D/g, '').slice(-10);
     const utms = getStoredUtm();
