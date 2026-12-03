@@ -14,7 +14,9 @@ function cloudinaryToLocal(url: string): string {
   const hasExt = /\.[a-z0-9]+$/i.test(filename);
   // Strip any Cloudinary transforms that might appear before the filename
   const cleanFilename = filename.replace(/^[^.]+,/, '').replace(/^v\d+\//, '');
-  return `/products/${hasExt ? cleanFilename : cleanFilename + '.jpg'}`;
+  // All images are now converted to WebP — strip original extension and use .webp
+  const stem = (hasExt ? cleanFilename : cleanFilename).replace(/\.[^.]+$/, '');
+  return `/products/${stem}.webp`;
 }
 
 /**
