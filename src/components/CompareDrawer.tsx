@@ -109,7 +109,7 @@ export default function CompareDrawer() {
                         else if (row.key === 'rating') val = <span className="text-orange-500">★★★★★ 4.9</span>;
                         else if (row.key === 'cat') val = <span className="capitalize text-gray-600">{p.cat?.replace(/-/g,' ')}</span>;
                         else if (row.key === 'incs') val = p.incs.length > 0
-                          ? <ul className="space-y-0.5">{p.incs.slice(0,3).map((inc,i) => <li key={i} className="text-[11px] text-gray-600 flex gap-1"><span className="text-orange-500 flex-shrink-0">✓</span>{inc}</li>)}{p.incs.length > 3 && <li className="text-[11px] text-gray-400">+{p.incs.length - 3} more</li>}</ul>
+                          ? <ul className="space-y-0.5">{p.incs.slice(0,3).map((inc,i) => <li key={i} className="text-[11px] text-gray-600">{inc}</li>)}{p.incs.length > 3 && <li className="text-[11px] text-gray-400">+{p.incs.length - 3} more</li>}</ul>
                           : '—';
                         return (
                           <td key={p.id} className="py-3 px-3 align-top" style={{ width: `${80 / items.length}%` }}>

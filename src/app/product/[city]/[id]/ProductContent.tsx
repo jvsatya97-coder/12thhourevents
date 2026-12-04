@@ -404,7 +404,7 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
             <div className="mb-4">
               <h3 className="font-bold text-gray-700 mb-2">✅ What&apos;s Included</h3>
               <ul className="space-y-1">
-                {product.incs.map((inc, i) => <li key={i} className="text-sm text-gray-600 flex items-start gap-1.5"><span className="text-green-500 mt-0.5 flex-shrink-0">✓</span>{inc}</li>)}
+                {product.incs.map((inc, i) => <li key={i} className="text-sm text-gray-600">{inc}</li>)}
               </ul>
             </div>
           )}
@@ -413,7 +413,7 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
             <div>
               <h3 className="font-bold text-gray-700 mb-2">❌ Not Included</h3>
               <ul className="space-y-1">
-                {product.excs.map((exc, i) => <li key={i} className="text-sm text-gray-500 flex items-start gap-1.5"><span className="text-red-400 mt-0.5 flex-shrink-0">✕</span>{exc}</li>)}
+                {product.excs.map((exc, i) => <li key={i} className="text-sm text-gray-500">{exc}</li>)}
               </ul>
             </div>
           )}
