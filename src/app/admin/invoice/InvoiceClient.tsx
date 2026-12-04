@@ -1,5 +1,25 @@
 'use client';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+
+// Extend Window to include Google Maps types
+declare global {
+  interface Window {
+    google?: {
+      maps: {
+        places: {
+          Autocomplete: new (
+            input: HTMLInputElement,
+            options?: { types?: string[]; fields?: string[] }
+          ) => {
+            addListener: (event: string, handler: () => void) => void;
+            getPlace: () => { formatted_address?: string; name?: string };
+          };
+        };
+      };
+    };
+    initGoogleMapsPlaces?: () => void;
+  }
+}
 
 const ADMIN_PIN = '12he2024';
 
@@ -39,6 +59,53 @@ type LineItem = {
   rate: number;
 };
 
+// ── Google Maps Places hook ──────────────────────────────────────
+const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY || '';
+
+function usePlacesAutocomplete(
+  inputRef: React.RefObject<HTMLInputElement | null>,
+  onSelect: (address: string) => void
+) {
+  const [mapsLoaded, setMapsLoaded] = useState(false);
+
+  // Load the Google Maps script once
+  useEffect(() => {
+    if (!MAPS_KEY) return;
+    if (window.google?.maps?.places) { setMapsLoaded(true); return; }
+
+    const existing = document.getElementById('gm-places-script');
+    if (existing) {
+      // Script already added; wait for callback
+      window.initGoogleMapsPlaces = () => setMapsLoaded(true);
+      return;
+    }
+
+    window.initGoogleMapsPlaces = () => setMapsLoaded(true);
+    const script = document.createElement('script');
+    script.id = 'gm-places-script';
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${MAPS_KEY}&libraries=places&callback=initGoogleMapsPlaces`;
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  }, []);
+
+  // Attach autocomplete once the script is ready and input exists
+  useEffect(() => {
+    if (!mapsLoaded || !inputRef.current || !window.google) return;
+    const ac = new window.google.maps.places.Autocomplete(inputRef.current, {
+      types: ['establishment', 'geocode'],
+      fields: ['formatted_address', 'name'],
+    });
+    ac.addListener('place_changed', () => {
+      const place = ac.getPlace();
+      const full = [place.name, place.formatted_address].filter(Boolean).join(', ');
+      onSelect(full || '');
+    });
+  }, [mapsLoaded, inputRef, onSelect]);
+
+  return mapsLoaded;
+}
+
 const makeId = () => Math.random().toString(36).slice(2, 8);
 
 const emptyItem = (): LineItem => ({ id: makeId(), description: '', qty: 1, rate: 0 });
@@ -69,6 +136,14 @@ export default function InvoiceClient() {
   const [agentName, setAgentName] = useState('Satya');
 
   const printRef = useRef<HTMLDivElement>(null);
+  const venueInputRef = useRef<HTMLInputElement>(null);
+
+  // Stable callback for place selection
+  const handlePlaceSelect = useCallback((address: string) => {
+    setEventVenue(address);
+  }, []);
+
+  const mapsLoaded = usePlacesAutocomplete(venueInputRef, handlePlaceSelect);
 
   const subtotal = items.reduce((s, i) => s + i.qty * i.rate, 0);
   const advanceNum = parseFloat(advance) || 0;
@@ -364,13 +439,41 @@ export default function InvoiceClient() {
             />
           </div>
           <div>
-            <label className="text-xs text-gray-500 font-semibold block mb-1">Venue / Address</label>
-            <input
-              placeholder="Hotel name, flat address, etc."
-              value={eventVenue}
-              onChange={e => setEventVenue(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-orange-400"
-            />
+            <label className="text-xs text-gray-500 font-semibold block mb-1">
+              📍 Venue / Location
+              {MAPS_KEY && (
+                <span className="ml-2 text-orange-400 font-normal">
+                  {mapsLoaded ? '— search enabled' : '— loading maps…'}
+                </span>
+              )}
+            </label>
+            <div className="relative">
+              <input
+                ref={venueInputRef}
+                placeholder={mapsLoaded ? 'Search venue or address…' : 'Hotel name, flat address, etc.'}
+                value={eventVenue}
+                onChange={e => setEventVenue(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-orange-400 pr-8"
+              />
+              {eventVenue && (
+                <button
+                  type="button"
+                  onClick={() => setEventVenue('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
+                  title="Clear"
+                >✕</button>
+              )}
+            </div>
+            {eventVenue && (
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(eventVenue)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-orange-500 hover:text-orange-700 mt-1"
+              >
+                🗺️ Open in Google Maps
+              </a>
+            )}
           </div>
         </div>
 
