@@ -255,9 +255,21 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
   const [cityModalOpen, setCityModalOpen] = useState(false);
   const { city: ctxCity, cityName, setCity } = useCity();
 
-  // Scroll to top whenever the product id changes (mobile navigation fix)
+  // Scroll to top on every product page load.
+  // Disable the browser's scroll-restoration so the App Router doesn't
+  // re-apply the browse page's scroll position after navigation.
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    // Double-rAF ensures the layout has settled before we force the scroll
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      });
+    });
+    return () => {
+      // Restore automatic scroll restoration when leaving the product page
+      if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
+    };
   }, [id]);
   // On city-specific product URLs, use the URL city (initialCity) as source of truth
   const city = initialCity || ctxCity;

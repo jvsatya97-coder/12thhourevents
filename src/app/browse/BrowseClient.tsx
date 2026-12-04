@@ -154,17 +154,38 @@ function getNumericPrice(p: Product, city: string): number {
   return parseInt(raw) || 0;
 }
 
+// ── sessionStorage helpers (survive back-navigation) ─────────────────────────
+const SS_KEY = 'browse_filters';
+function loadFilters() {
+  try {
+    const raw = sessionStorage.getItem(SS_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as { sortBy: string; priceRange: number; decorFilter: string; activeTab: string };
+  } catch { return null; }
+}
+function saveFilters(f: { sortBy: string; priceRange: number; decorFilter: string; activeTab: string }) {
+  try { sessionStorage.setItem(SS_KEY, JSON.stringify(f)); } catch { /* ignore */ }
+}
+
 // ── main page ────────────────────────────────────────────────────────────────
 export default function BrowsePage() {
   const { city } = useCity();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('all');
-  const [priceRange, setPriceRange] = useState(0); // index into PRICE_RANGES
-  const [sortBy, setSortBy] = useState('featured');
-  const [decorFilter, setDecorFilter] = useState('all');
+
+  // Restore from sessionStorage so sort/filters survive back-navigation
+  const saved = typeof window !== 'undefined' ? loadFilters() : null;
+  const [activeTab, setActiveTab] = useState(saved?.activeTab ?? 'all');
+  const [priceRange, setPriceRange] = useState(saved?.priceRange ?? 0);
+  const [sortBy, setSortBy] = useState(saved?.sortBy ?? 'featured');
+  const [decorFilter, setDecorFilter] = useState(saved?.decorFilter ?? 'all');
   const [showFilters, setShowFilters] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
+
+  // Persist filters whenever they change
+  useEffect(() => {
+    saveFilters({ sortBy, priceRange, decorFilter, activeTab });
+  }, [sortBy, priceRange, decorFilter, activeTab]);
 
   useEffect(() => {
     fetchProducts().then(ps => { setProducts(ps); setLoading(false); });
