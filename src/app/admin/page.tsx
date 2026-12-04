@@ -2,8 +2,9 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { SHEET_URL, SERVICES, CITIES } from '@/lib/config';
 
-const CLOUDINARY_CLOUD = 'w1ficzbb';
-const CLOUDINARY_PRESET = '12he_products';
+// imgbb free image hosting — replace Cloudinary (migrated away)
+// Get a free API key at https://api.imgbb.com/ and set NEXT_PUBLIC_IMGBB_KEY in Netlify env vars
+const IMGBB_API_KEY = process.env.NEXT_PUBLIC_IMGBB_KEY || '';
 const ADMIN_PIN = '12he2024';
 
 const SUBCAT_MAP: Record<string, string[]> = {
@@ -296,23 +297,45 @@ export default function AdminPage() {
     }));
   };
 
-  // ── Upload image to Cloudinary ─────────────────────────────────────────
+  // ── Upload image to imgbb (replaced Cloudinary after migration) ───────
   const uploadFile = async (file: File, idx: number) => {
     setForm(f => {
       const imgs = [...f.images];
       imgs[idx] = { url: '', uploading: true, error: '' };
       return { ...f, images: imgs };
     });
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('upload_preset', CLOUDINARY_PRESET);
-    fd.append('folder', '12he_products');
+
+    if (!IMGBB_API_KEY) {
+      setForm(f => { const imgs = [...f.images]; imgs[idx] = { url: '', uploading: false, error: 'No IMGBB API key set. Add NEXT_PUBLIC_IMGBB_KEY in Netlify env vars.' }; return { ...f, images: imgs }; });
+      return;
+    }
+
     try {
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, { method: 'POST', body: fd });
+      // Convert file to base64 for imgbb API
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = reader.result as string;
+          // Strip the data:image/...;base64, prefix
+          resolve(result.split(',')[1]);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const fd = new FormData();
+      fd.append('image', base64);
+      fd.append('name', `12he_${Date.now()}`);
+
+      const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: fd });
       const data = await res.json();
-      if (data.secure_url) {
-        setForm(f => { const imgs = [...f.images]; imgs[idx] = { url: data.secure_url, uploading: false, error: '' }; return { ...f, images: imgs }; });
-      } else { throw new Error(data.error?.message || 'Upload failed'); }
+
+      if (data.success && data.data?.url) {
+        const url = data.data.display_url || data.data.url;
+        setForm(f => { const imgs = [...f.images]; imgs[idx] = { url, uploading: false, error: '' }; return { ...f, images: imgs }; });
+      } else {
+        throw new Error(data.error?.message || 'Upload failed');
+      }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Upload failed';
       setForm(f => { const imgs = [...f.images]; imgs[idx] = { url: '', uploading: false, error: msg }; return { ...f, images: imgs }; });
