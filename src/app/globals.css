@@ -207,6 +207,8 @@ body {
 /* Mobile bottom bar spacing — push content above sticky nav + iOS safe area */
 @media (max-width: 768px) {
   .pb-mobile { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+  /* Product page: also accounts for the fixed Book Now bar above the mobile nav */
+  .pb-product-mobile { padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ─── Floating WhatsApp button (desktop) ─── */

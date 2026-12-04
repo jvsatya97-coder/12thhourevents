@@ -241,7 +241,7 @@ export default function BrowsePage() {
   const hasActiveFilters = priceRange !== 0 || sortBy !== 'featured' || decorFilter !== 'all';
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 pb-mobile">
       {/* ── page header ── */}
       <div className="bg-white border-b border-gray-100 px-4 pt-5 pb-3">
         <Link href="/" className="text-orange-500 text-sm font-medium inline-flex items-center gap-1 mb-3">
