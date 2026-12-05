@@ -344,7 +344,7 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
   const orig = getOrig(product, city);
 
   return (
-    {/* On mobile: extra bottom padding for fixed Book Now bar (≈60px) + mobile nav (56px) */}
+    // On mobile: extra bottom padding for fixed Book Now bar (≈60px) + mobile nav (56px)
     <div className="pb-product-mobile">
       {/* All-categories sticky nav bar */}
       <CategoryBar />
