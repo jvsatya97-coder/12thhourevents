@@ -156,14 +156,19 @@ function getNumericPrice(p: Product, city: string): number {
 
 // ── sessionStorage helpers (survive back-navigation) ─────────────────────────
 const SS_KEY = 'browse_filters';
-function loadFilters() {
+type Filters = { sortBy: string; priceRange: number; decorFilter: string; activeTab: string };
+
+function loadFilters(): Filters | null {
   try {
     const raw = sessionStorage.getItem(SS_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as { sortBy: string; priceRange: number; decorFilter: string; activeTab: string };
+    return JSON.parse(raw) as Filters;
   } catch { return null; }
 }
-function saveFilters(f: { sortBy: string; priceRange: number; decorFilter: string; activeTab: string }) {
+
+function saveFilters(f: Filters) {
+  // Write synchronously so navigation that starts immediately after a state change
+  // still captures the latest values (useEffect fires too late in that race).
   try { sessionStorage.setItem(SS_KEY, JSON.stringify(f)); } catch { /* ignore */ }
 }
 
@@ -173,19 +178,47 @@ export default function BrowsePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Restore from sessionStorage so sort/filters survive back-navigation
-  const saved = typeof window !== 'undefined' ? loadFilters() : null;
-  const [activeTab, setActiveTab] = useState(saved?.activeTab ?? 'all');
-  const [priceRange, setPriceRange] = useState(saved?.priceRange ?? 0);
-  const [sortBy, setSortBy] = useState(saved?.sortBy ?? 'featured');
-  const [decorFilter, setDecorFilter] = useState(saved?.decorFilter ?? 'all');
+  // Read once from sessionStorage for initial state — lazy initializer runs only on mount
+  const [activeTab, setActiveTabRaw] = useState<string>(() =>
+    (typeof window !== 'undefined' ? loadFilters()?.activeTab : null) ?? 'all'
+  );
+  const [priceRange, setPriceRangeRaw] = useState<number>(() =>
+    (typeof window !== 'undefined' ? loadFilters()?.priceRange : null) ?? 0
+  );
+  const [sortBy, setSortByRaw] = useState<string>(() =>
+    (typeof window !== 'undefined' ? loadFilters()?.sortBy : null) ?? 'featured'
+  );
+  const [decorFilter, setDecorFilterRaw] = useState<string>(() =>
+    (typeof window !== 'undefined' ? loadFilters()?.decorFilter : null) ?? 'all'
+  );
   const [showFilters, setShowFilters] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
 
-  // Persist filters whenever they change
-  useEffect(() => {
-    saveFilters({ sortBy, priceRange, decorFilter, activeTab });
-  }, [sortBy, priceRange, decorFilter, activeTab]);
+  // Keep a ref of current values so sync wrappers can read latest without stale closures
+  const filtersRef = useRef<Filters>({ sortBy, priceRange, decorFilter, activeTab });
+  filtersRef.current = { sortBy, priceRange, decorFilter, activeTab };
+
+  // Wrapped setters that persist synchronously before React re-renders
+  const setActiveTab = (v: string) => {
+    const f = { ...filtersRef.current, activeTab: v };
+    saveFilters(f);
+    setActiveTabRaw(v);
+  };
+  const setPriceRange = (v: number) => {
+    const f = { ...filtersRef.current, priceRange: v };
+    saveFilters(f);
+    setPriceRangeRaw(v);
+  };
+  const setSortBy = (v: string) => {
+    const f = { ...filtersRef.current, sortBy: v };
+    saveFilters(f);
+    setSortByRaw(v);
+  };
+  const setDecorFilter = (v: string) => {
+    const f = { ...filtersRef.current, decorFilter: v };
+    saveFilters(f);
+    setDecorFilterRaw(v);
+  };
 
   useEffect(() => {
     fetchProducts().then(ps => { setProducts(ps); setLoading(false); });
