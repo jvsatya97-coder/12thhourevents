@@ -6,21 +6,9 @@ const cities = [
   'kolkata', 'lucknow', 'ahmedabad', 'thane',
 ];
 
-// Only redirect category-city combos that DON'T have a real page.
-// All other categories have city-specific pages (e.g. /birthday-decoration-delhi)
-// so Next.js serves those directly — no redirect needed or wanted.
-const ghostCategories = [
-  'first-night-decoration', // no city pages exist for this category
-];
-
-// Generate redirects: /ghost-category-city → /ghost-category
-const redirects = cities.flatMap(city =>
-  ghostCategories.map(cat => ({
-    source: `/${cat}-${city}`,
-    destination: `/${cat}`,
-    permanent: true,
-  }))
-);
+// All service categories now have real city pages.
+// No ghost-category redirects needed.
+const redirects: { source: string; destination: string; permanent: boolean }[] = [];
 
 // room-decoration/* → balloon-decoration/* (permanent 301 HTTP redirects)
 // These pages use Next.js redirect() which is a JS redirect, not HTTP 301.
@@ -39,6 +27,12 @@ const roomDecorationRedirects = [
 const productRedirects = [
   {
     source: '/product/:id',
+    destination: '/product/delhi/:id',
+    permanent: true,
+  },
+  // Trailing-slash variant (e.g. /product/bd-6/ from old GSC-indexed URLs)
+  {
+    source: '/product/:id/',
     destination: '/product/delhi/:id',
     permanent: true,
   },

@@ -32,5 +32,6 @@ export const SERVICES = [
   { slug: 'welcome-baby',           name: 'Welcome Baby',           cat: 'welcomebaby',  emoji: '🍼' },
   { slug: 'bachelorette-party',     name: 'Bachelorette Party',     cat: 'bachelorette', emoji: '💃' },
   { slug: 'corporate-events',       name: 'Corporate Events',       cat: 'corporate',    emoji: '🏢' },
+  { slug: 'first-night-decoration', name: 'First Night Decoration', cat: 'firstnight',   emoji: '🌹' },
   // addons are shown per-product, not as a standalone category
 ];
