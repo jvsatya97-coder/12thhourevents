@@ -10,11 +10,13 @@ import TransformationGallery from '@/components/TransformationGallery';
 import dynamic from 'next/dynamic';
 import TrendingSection from '@/components/TrendingSection';
 
-// Lazy-load below-fold interactive components so they don't block LCP hydration
-const SameDayCountdown = dynamic(() => import('@/components/SameDayCountdown'), { ssr: false });
-const EventCountdown   = dynamic(() => import('@/components/EventCountdown'),   { ssr: false });
-const PartyPlannerQuiz = dynamic(() => import('@/components/PartyPlannerQuiz'), { ssr: false });
-const SlotChecker      = dynamic(() => import('@/components/SlotChecker'),      { ssr: false });
+// Dynamic-import below-fold interactive components to split their JS into separate chunks.
+// Server Components cannot use ssr:false, so we omit it — these are 'use client' components
+// and will hydrate client-side. The key benefit is code-splitting: their bundles load lazily.
+const SameDayCountdown = dynamic(() => import('@/components/SameDayCountdown'));
+const EventCountdown   = dynamic(() => import('@/components/EventCountdown'));
+const PartyPlannerQuiz = dynamic(() => import('@/components/PartyPlannerQuiz'));
+const SlotChecker      = dynamic(() => import('@/components/SlotChecker'));
 import ReferralCard from '@/components/ReferralCard';
 import MidnightSetup from '@/components/MidnightSetup';
 
