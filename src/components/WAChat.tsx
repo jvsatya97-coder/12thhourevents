@@ -4,15 +4,15 @@ import { usePathname } from 'next/navigation';
 import { trackWhatsApp } from '@/lib/tracking';
 import { triggerWACapture } from './WALeadCapture';
 
-const WA_BASE = `Hello! 👋 Welcome to 12th Hour EVENTS – Favourite Party Planners.\n\nThank you for considering us for your special occasion! ❤️\n\nWe specialize in both stunning Event Decorations 🎨 and fun Kids & Party Activities 🎪 — so you can get everything under one roof!\n\nWe serve multiple cities across India.\n\nLet's plan something beautiful together! ✨\n\nMay we know a few details?\n\n1. What are you looking for?\n   ☐ Decoration\n   ☐ Activities (games, entertainers, etc.)\n   ☐ Both Decoration + Activities\n2. Occasion:`;
+const WA_BASE = `Hi! I want to enquire about`;
 
 const QUICK_REPLIES = [
-  { label: '🎂 Birthday Decoration',     text: `${WA_BASE} Birthday\n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
-  { label: '💑 Anniversary Setup',       text: `${WA_BASE} Anniversary\n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
-  { label: '🎪 Kids Activities',         text: `${WA_BASE} \n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
-  { label: '🎨 Decoration + Activities', text: `${WA_BASE} \n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
-  { label: '🎁 Surprise Room Setup',     text: `${WA_BASE} Surprise Room\n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
-  { label: '💰 Get Custom Quote',        text: `${WA_BASE} \n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
+  { label: '🎂 Birthday Decoration',     text: `${WA_BASE} a birthday decoration.` },
+  { label: '💑 Anniversary Setup',       text: `${WA_BASE} an anniversary decoration.` },
+  { label: '🎪 Kids Activities',         text: `${WA_BASE} kids party activities.` },
+  { label: '🎨 Decoration + Activities', text: `${WA_BASE} both decoration and activities for my event.` },
+  { label: '🎁 Surprise Room Setup',     text: `${WA_BASE} a surprise room setup.` },
+  { label: '💰 Get Custom Quote',        text: `${WA_BASE} a custom decoration/activities package.` },
 ];
 
 const CHAT_INTRO = "Hi there! 👋 How can I help you celebrate today?";

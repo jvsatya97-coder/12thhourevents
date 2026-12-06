@@ -152,7 +152,7 @@ export default function WALeadCapture() {
     });
 
     // Open WhatsApp immediately — don't wait for GAS
-    const DEFAULT_WA_TEXT = `Hello! 👋 Welcome to 12th Hour EVENTS – Favourite Party Planners.\n\nThank you for considering us for your special occasion! ❤️\n\nWe specialize in both stunning Event Decorations 🎨 and fun Kids & Party Activities 🎪 — so you can get everything under one roof!\n\nWe serve multiple cities across India.\n\nLet's plan something beautiful together! ✨\n\nMay we know a few details?\n\n1. What are you looking for?\n   ☐ Decoration\n   ☐ Activities (games, entertainers, etc.)\n   ☐ Both Decoration + Activities\n2. Occasion:\n3. Event Date:\n4. City & Location:\n5. Any specific preferences:`;
+    const DEFAULT_WA_TEXT = `Hi! I want to enquire about decoration/activities for my event.`;
     const waUrl = `https://wa.me/918073552837?text=${encodeURIComponent(trigger?.waText || DEFAULT_WA_TEXT)}`;
     window.open(waUrl, '_blank');
 
