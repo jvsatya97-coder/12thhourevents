@@ -55,10 +55,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     // Fall through to default
   }
 
+  // Don't noindex on fetch failure — Google may already have the page cached.
+  // Let the page be indexed with a generic title rather than blocking it entirely.
   return {
     title: 'Decoration Package | 12th Hour Events',
     description: 'View decoration package details. Same-day setup available. Book on WhatsApp in 2 mins!',
-    robots: { index: false, follow: false },
   };
 }
 
