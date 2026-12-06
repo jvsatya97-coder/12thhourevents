@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
         Accept: 'application/vnd.github+json',
       },
       body: JSON.stringify({
-        message: `upload product image ${filename}`,
+        message: `upload product image ${filename} [skip netlify]`,
         content: base64,
         branch: GH_BRANCH,
       }),
