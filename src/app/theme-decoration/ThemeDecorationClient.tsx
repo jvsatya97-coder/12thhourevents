@@ -10,56 +10,56 @@ import ProductCard from '@/components/ProductCard';
 import { fetchProducts, Product } from '@/lib/products';
 
 // All themes with emoji + display name + search keywords
+// Sorted alphabetically by name (All Themes pinned first)
 const THEMES = [
   { slug: 'all',          emoji: '🎨', name: 'All Themes',        keywords: [] },
-  // Boy themes
-  { slug: 'jungle',       emoji: '🌿', name: 'Jungle Safari',     keywords: ['jungle', 'safari', 'animal', 'forest', 'farm'] },
-  { slug: 'spiderman',    emoji: '🕷️', name: 'Spider-Man',        keywords: ['spiderman', 'spider-man', 'spider man'] },
-  { slug: 'lego',         emoji: '🧱', name: 'LEGO',              keywords: ['lego', 'blocks'] },
-  { slug: 'cars',         emoji: '🚗', name: 'Cars',              keywords: ['cars', 'racing', 'wheels', 'mcqueen'] },
-  { slug: 'mickey',       emoji: '🐭', name: 'Mickey Mouse',      keywords: ['mickey', 'mickey mouse', 'minnie'] },
-  { slug: 'bossbaby',     emoji: '👔', name: 'Boss Baby',         keywords: ['boss baby', 'bossbaby'] },
-  { slug: 'space',        emoji: '🚀', name: 'Space',             keywords: ['space', 'galaxy', 'astronaut', 'stars', 'universe'] },
-  { slug: 'construction', emoji: '🏗️', name: 'Construction',      keywords: ['construction', 'excavator', 'builder', 'crane'] },
-  { slug: 'superhero',    emoji: '🦸', name: 'Superheroes',       keywords: ['superhero', 'avengers', 'marvel', 'dc'] },
-  { slug: 'football',     emoji: '⚽', name: 'Football',           keywords: ['football', 'soccer', 'sport', 'fifa', 'cricket', 'ipl'] },
-  { slug: 'doraemon',     emoji: '🤖', name: 'Doraemon',          keywords: ['doraemon', 'nobita'] },
-  { slug: 'babyshark',    emoji: '🦈', name: 'Baby Shark',        keywords: ['baby shark', 'babyshark', 'shark'] },
-  { slug: 'peppapig',     emoji: '🐷', name: 'Peppa Pig',         keywords: ['peppa', 'peppa pig'] },
-  { slug: 'batman',       emoji: '🦇', name: 'Batman',            keywords: ['batman', 'gotham', 'bruce wayne'] },
-  { slug: 'pawpatrol',    emoji: '🐾', name: 'PAW Patrol',        keywords: ['paw patrol', 'pawpatrol', 'chase', 'marshall'] },
-  { slug: 'minecraft',    emoji: '⛏️', name: 'Minecraft',         keywords: ['minecraft', 'creeper', 'steve'] },
-  { slug: 'pokemon',      emoji: '⚡', name: 'Pokémon',           keywords: ['pokemon', 'pikachu', 'pokémon'] },
-  { slug: 'sonic',        emoji: '💨', name: 'Sonic',             keywords: ['sonic', 'sonic the hedgehog'] },
-  { slug: 'bluey',        emoji: '🐶', name: 'Bluey',             keywords: ['bluey', 'bingo'] },
-  { slug: 'hulk',         emoji: '💚', name: 'Hulk',              keywords: ['hulk', 'incredible hulk'] },
-  { slug: 'beyblade',     emoji: '🌀', name: 'Beyblade',          keywords: ['beyblade'] },
-  { slug: 'spongebob',    emoji: '🧽', name: 'SpongeBob',         keywords: ['spongebob', 'sponge bob', 'patrick'] },
-  { slug: 'shinchan',     emoji: '😄', name: 'Shin-Chan',         keywords: ['shinchan', 'shin chan', 'shin-chan'] },
-  { slug: 'tomjerry',     emoji: '🐱', name: 'Tom & Jerry',       keywords: ['tom and jerry', 'tom & jerry', 'tom jerry'] },
-  { slug: 'winnie',       emoji: '🐻', name: 'Winnie the Pooh',   keywords: ['winnie', 'pooh', 'winnie the pooh'] },
-  { slug: 'minions',      emoji: '💛', name: 'Minions',           keywords: ['minions', 'minion', 'despicable me'] },
-  // Girl themes
-  { slug: 'unicorn',      emoji: '🦄', name: 'Unicorn',           keywords: ['unicorn', 'magical', 'fantasy'] },
-  { slug: 'mermaid',      emoji: '🧜‍♀️', name: 'Mermaid',         keywords: ['mermaid', 'ocean', 'under the sea'] },
-  { slug: 'butterfly',    emoji: '🦋', name: 'Butterfly',         keywords: ['butterfly', 'garden', 'floral'] },
-  { slug: 'rainbow',      emoji: '🌈', name: 'Rainbow',           keywords: ['rainbow', 'colorful', 'pastel'] },
-  { slug: 'candyland',    emoji: '🍭', name: 'Candyland',         keywords: ['candy', 'candyland', 'sweet', 'dessert'] },
-  { slug: 'hellokitty',   emoji: '🎀', name: 'Hello Kitty',       keywords: ['hello kitty', 'kitty'] },
-  { slug: 'barbie',       emoji: '👛', name: 'Barbie',            keywords: ['barbie', 'pink glam', 'doll'] },
-  { slug: 'frozen',       emoji: '❄️', name: 'Frozen',            keywords: ['frozen', 'elsa', 'anna', 'olaf'] },
-  { slug: 'hotairballoon',emoji: '🎈', name: 'Hot Air Balloon',   keywords: ['hot air balloon', 'balloon theme', 'sky'] },
-  { slug: 'ocean',        emoji: '🌊', name: 'Ocean',             keywords: ['ocean', 'sea', 'beach', 'nautical', 'waves', 'fish', 'coral', 'underwater'] },
-  { slug: 'moana',        emoji: '🌺', name: 'Moana',             keywords: ['moana', 'hawaii', 'tropical'] },
-  { slug: 'kuromi',       emoji: '🖤', name: 'Kuromi',            keywords: ['kuromi', 'my melody'] },
-  { slug: 'gabby',        emoji: '🏠', name: "Gabby's Dollhouse", keywords: ["gabby's dollhouse", 'gabby dollhouse', 'gabby'] },
-  { slug: 'kpop',         emoji: '🎤', name: 'K-Pop',             keywords: ['kpop', 'k-pop', 'korean', 'bts', 'blackpink'] },
-  { slug: 'princess',     emoji: '👑', name: 'Princess',          keywords: ['princess', 'cinderella', 'fairy tale', 'crown'] },
-  { slug: 'carnival',     emoji: '🎡', name: 'Carnival',          keywords: ['carnival', 'circus', 'funfair', 'ferris wheel'] },
-  { slug: 'donut',        emoji: '🍩', name: 'Donut',             keywords: ['donut', 'doughnut'] },
-  { slug: 'harrypotter',  emoji: '⚡', name: 'Harry Potter',      keywords: ['harry potter', 'hogwarts', 'wizard'] },
-  // Classic / Always on
   { slug: 'firstbday',    emoji: '🎂', name: '1st Birthday',      keywords: ['first birthday', '1st birthday', 'one year', '1 year'] },
+  { slug: 'babyshark',    emoji: '🦈', name: 'Baby Shark',        keywords: ['baby shark', 'babyshark', 'shark'] },
+  { slug: 'barbie',       emoji: '👛', name: 'Barbie',            keywords: ['barbie', 'pink glam', 'doll'] },
+  { slug: 'batman',       emoji: '🦇', name: 'Batman',            keywords: ['batman', 'gotham', 'bruce wayne'] },
+  { slug: 'bluey',        emoji: '🐶', name: 'Bluey',             keywords: ['bluey', 'bingo'] },
+  { slug: 'bossbaby',     emoji: '👔', name: 'Boss Baby',         keywords: ['boss baby', 'bossbaby'] },
+  { slug: 'butterfly',    emoji: '🦋', name: 'Butterfly',         keywords: ['butterfly', 'garden', 'floral'] },
+  { slug: 'candyland',    emoji: '🍭', name: 'Candyland',         keywords: ['candy', 'candyland', 'sweet', 'dessert'] },
+  { slug: 'carnival',     emoji: '🎡', name: 'Carnival',          keywords: ['carnival', 'circus', 'funfair', 'ferris wheel'] },
+  { slug: 'cars',         emoji: '🚗', name: 'Cars',              keywords: ['cars', 'racing', 'wheels', 'mcqueen'] },
+  { slug: 'cocomelon',    emoji: '🍉', name: 'Cocomelon',         keywords: ['cocomelon', 'coco melon', 'jj', 'nursery rhyme'] },
+  { slug: 'construction', emoji: '🏗️', name: 'Construction',      keywords: ['construction', 'excavator', 'builder', 'crane'] },
+  { slug: 'cricket',      emoji: '🏏', name: 'Cricket',           keywords: ['cricket', 'ipl', 'cricket team', 'bat ball'] },
+  { slug: 'donut',        emoji: '🍩', name: 'Donut',             keywords: ['donut', 'doughnut'] },
+  { slug: 'doraemon',     emoji: '🤖', name: 'Doraemon',          keywords: ['doraemon', 'nobita'] },
+  { slug: 'football',     emoji: '⚽', name: 'Football',           keywords: ['football', 'soccer', 'sport', 'fifa'] },
+  { slug: 'frozen',       emoji: '❄️', name: 'Frozen',            keywords: ['frozen', 'elsa', 'anna', 'olaf'] },
+  { slug: 'gabby',        emoji: '🏠', name: "Gabby's Dollhouse", keywords: ["gabby's dollhouse", 'gabby dollhouse', 'gabby'] },
+  { slug: 'harrypotter',  emoji: '⚡', name: 'Harry Potter',      keywords: ['harry potter', 'hogwarts', 'wizard'] },
+  { slug: 'hellokitty',   emoji: '🎀', name: 'Hello Kitty',       keywords: ['hello kitty', 'kitty'] },
+  { slug: 'hotairballoon',emoji: '🎈', name: 'Hot Air Balloon',   keywords: ['hot air balloon', 'balloon theme', 'sky'] },
+  { slug: 'hulk',         emoji: '💚', name: 'Hulk',              keywords: ['hulk', 'incredible hulk'] },
+  { slug: 'jungle',       emoji: '🌿', name: 'Jungle Safari',     keywords: ['jungle', 'safari', 'animal', 'forest', 'farm'] },
+  { slug: 'kpop',         emoji: '🎤', name: 'K-Pop',             keywords: ['kpop', 'k-pop', 'korean', 'bts', 'blackpink'] },
+  { slug: 'kuromi',       emoji: '🖤', name: 'Kuromi',            keywords: ['kuromi', 'my melody'] },
+  { slug: 'labubu',       emoji: '🧸', name: 'Labubu',            keywords: ['labubu', 'labubu monster', 'pop mart'] },
+  { slug: 'lego',         emoji: '🧱', name: 'LEGO',              keywords: ['lego', 'blocks'] },
+  { slug: 'mermaid',      emoji: '🧜‍♀️', name: 'Mermaid',         keywords: ['mermaid', 'ocean', 'under the sea'] },
+  { slug: 'mickey',       emoji: '🐭', name: 'Mickey Mouse',      keywords: ['mickey', 'mickey mouse', 'minnie'] },
+  { slug: 'minecraft',    emoji: '⛏️', name: 'Minecraft',         keywords: ['minecraft', 'creeper', 'steve'] },
+  { slug: 'minions',      emoji: '💛', name: 'Minions',           keywords: ['minions', 'minion', 'despicable me'] },
+  { slug: 'moana',        emoji: '🌺', name: 'Moana',             keywords: ['moana', 'hawaii', 'tropical'] },
+  { slug: 'ocean',        emoji: '🌊', name: 'Ocean',             keywords: ['ocean', 'sea', 'beach', 'nautical', 'waves', 'fish', 'coral', 'underwater'] },
+  { slug: 'pawpatrol',    emoji: '🐾', name: 'PAW Patrol',        keywords: ['paw patrol', 'pawpatrol', 'chase', 'marshall'] },
+  { slug: 'peppapig',     emoji: '🐷', name: 'Peppa Pig',         keywords: ['peppa', 'peppa pig'] },
+  { slug: 'pokemon',      emoji: '⚡', name: 'Pokémon',           keywords: ['pokemon', 'pikachu', 'pokémon'] },
+  { slug: 'princess',     emoji: '👑', name: 'Princess',          keywords: ['princess', 'cinderella', 'fairy tale', 'crown'] },
+  { slug: 'rainbow',      emoji: '🌈', name: 'Rainbow',           keywords: ['rainbow', 'colorful', 'pastel'] },
+  { slug: 'shinchan',     emoji: '😄', name: 'Shin-Chan',         keywords: ['shinchan', 'shin chan', 'shin-chan'] },
+  { slug: 'sonic',        emoji: '💨', name: 'Sonic',             keywords: ['sonic', 'sonic the hedgehog'] },
+  { slug: 'space',        emoji: '🚀', name: 'Space',             keywords: ['space', 'galaxy', 'astronaut', 'stars', 'universe'] },
+  { slug: 'spiderman',    emoji: '🕷️', name: 'Spider-Man',        keywords: ['spiderman', 'spider-man', 'spider man'] },
+  { slug: 'spongebob',    emoji: '🧽', name: 'SpongeBob',         keywords: ['spongebob', 'sponge bob', 'patrick'] },
+  { slug: 'superhero',    emoji: '🦸', name: 'Superheroes',       keywords: ['superhero', 'avengers', 'marvel', 'dc'] },
+  { slug: 'tomjerry',     emoji: '🐱', name: 'Tom & Jerry',       keywords: ['tom and jerry', 'tom & jerry', 'tom jerry'] },
+  { slug: 'unicorn',      emoji: '🦄', name: 'Unicorn',           keywords: ['unicorn', 'magical', 'fantasy'] },
+  { slug: 'winnie',       emoji: '🐻', name: 'Winnie the Pooh',   keywords: ['winnie', 'pooh', 'winnie the pooh'] },
 ];
 
 const TRUST = [
@@ -71,7 +71,7 @@ const TRUST = [
 ];
 
 const FAQS = [
-  { q: 'Which themes are most popular?', a: 'Mermaid, Spider-Man, Barbie, Unicorn, Jungle Safari, and K-Pop are our most booked themes right now. First birthday setups, Peppa Pig, and PAW Patrol are very popular for toddlers.' },
+  { q: 'Which themes are most popular?', a: 'Mermaid, Spider-Man, Barbie, Unicorn, Jungle Safari, and K-Pop are our most booked themes right now. Cocomelon, Labubu, and Cricket are trending fast. First birthday setups, Peppa Pig, and PAW Patrol are very popular for toddlers.' },
   { q: 'Can I request a custom theme?', a: 'Yes! We do fully custom themes. Just WhatsApp us with the reference images and we\'ll quote you within 2 hours.' },
   { q: 'Do you have theme packages for girls and boys separately?', a: 'Absolutely — we have boy-favourite themes (Cars, Football, Space, Superheroes) and girl-favourite themes (Mermaid, Princess, Barbie, Butterfly), plus unisex themes like Rainbow and Jungle.' },
   { q: 'How far in advance should I book a theme decoration?', a: 'We recommend 2–3 days for elaborate theme setups, but we also take last-minute bookings (even same day) based on availability. The sooner the better!' },
@@ -116,7 +116,7 @@ export default function ThemeDecorationClient() {
       <ServiceHero
         name="Theme Decoration"
         emoji="🎨"
-        desc="Bring any theme to life — Mermaid, Superhero, Barbie, K-Pop, Space and 50+ more. Immersive setups that wow your guests."
+        desc="Bring any theme to life — Mermaid, Superhero, Barbie, Labubu, Cocomelon, Cricket and 50+ more. Immersive setups that wow your guests."
         bgImage="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=1200&q=70"
       />
 

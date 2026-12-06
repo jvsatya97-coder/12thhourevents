@@ -7,18 +7,16 @@ const ADMIN_PIN = '12he2024';
 const SUBCAT_MAP: Record<string, string[]> = {
   bday:         ['Basic', 'Standard', 'Premium', 'Luxury', 'Wall Decor', 'Ring Decor', 'Balloon Arch', 'Balloon Ceiling', 'Table Setup', 'Theme', 'Outdoor', 'Balloon Bouquet'],
   theme:        [
-    // Girl themes
-    'Unicorn', 'Mermaid', 'Butterfly', 'Rainbow', 'Barbie', 'Princess', 'Hello Kitty',
-    'Frozen', 'Moana', 'Candyland', 'Hot Air Balloon', 'Ocean', 'Kuromi', "Gabby's Dollhouse",
-    'K-Pop',
-    // Boy themes
-    'Cars', 'Superhero', 'Spider-Man', 'Batman', 'Hulk', 'Space', 'Football',
-    'Mickey Mouse', 'Minions', 'Jungle', 'Peppa Pig', 'PAW Patrol', 'Doraemon',
-    'Baby Shark', 'LEGO', 'Minecraft', 'Pokémon', 'Sonic', 'Bluey', 'Beyblade',
-    'SpongeBob', 'Shin-Chan', 'Tom & Jerry', 'Winnie the Pooh', 'Boss Baby',
-    'Construction',
-    // Classic / All
-    '1st Birthday', 'Harry Potter', 'Carnival', 'Donut', 'Disney Princess',
+    // Alphabetical order (matches theme-decoration page)
+    '1st Birthday', 'Baby Shark', 'Barbie', 'Batman', 'Bluey', 'Boss Baby',
+    'Butterfly', 'Candyland', 'Carnival', 'Cars', 'Cocomelon', 'Construction',
+    'Cricket', 'Disney Princess', 'Donut', 'Doraemon', 'Football', 'Frozen',
+    "Gabby's Dollhouse", 'Harry Potter', 'Hello Kitty', 'Hot Air Balloon',
+    'Hulk', 'Jungle', 'K-Pop', 'Kuromi', 'Labubu', 'LEGO', 'Mermaid',
+    'Mickey Mouse', 'Minecraft', 'Minions', 'Moana', 'Ocean', 'PAW Patrol',
+    'Peppa Pig', 'Pokémon', 'Princess', 'Rainbow', 'Shin-Chan', 'Sonic',
+    'Space', 'Spider-Man', 'SpongeBob', 'Superheroes', 'Tom & Jerry',
+    'Unicorn', 'Winnie the Pooh',
   ],
   anniv:        ['Romantic', 'Rose Setup', 'Candle Setup', 'Flower Wall', 'Luxury'],
   balloon:      ['Basic', 'Wall Decor', 'Ring Decor', 'Balloon Arch', 'Balloon Ceiling', 'Balloon Bouquet', 'Room Decoration', 'Surprise Room', 'LED Lights', 'Fairy Lights', 'Premium', 'Luxury'],
