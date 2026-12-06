@@ -4,6 +4,7 @@ import ContactForm from './ContactForm';
 export const metadata: Metadata = {
   title: 'Contact Us | 12th Hour Events',
   description: 'Contact 12th Hour Events for party decoration bookings in Delhi NCR and pan India. WhatsApp or call us!',
+  alternates: { canonical: 'https://12thhourevents.in/contact' },
 };
 
 export default function ContactPage() {

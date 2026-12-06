@@ -13,5 +13,10 @@ Disallow: /search?*
 # Canonical city URLs (/product/bangalore/ID etc.) are still indexed.
 Disallow: /product/$
 
+# room-decoration/* redirects permanently to balloon-decoration/*
+# Blocking prevents crawl budget waste on redirect chains.
+Disallow: /room-decoration
+Disallow: /room-decoration-
+
 # Sitemap
 Sitemap: https://12thhourevents.in/sitemap.xml

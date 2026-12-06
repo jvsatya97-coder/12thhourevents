@@ -15,6 +15,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   urls.push({ url: `${DOMAIN}/search`,           lastModified: now, changeFrequency: 'weekly',  priority: 0.6 });
   urls.push({ url: `${DOMAIN}/budget-estimator`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 });
 
+  // ── First night decoration — only 4 cities have real pages ────────────────
+  urls.push({ url: `${DOMAIN}/first-night-decoration`,           lastModified: now, changeFrequency: 'weekly', priority: 0.8 });
+  urls.push({ url: `${DOMAIN}/first-night-decoration-delhi`,     lastModified: now, changeFrequency: 'weekly', priority: 0.7 });
+  urls.push({ url: `${DOMAIN}/first-night-decoration-bangalore`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 });
+  urls.push({ url: `${DOMAIN}/first-night-decoration-mumbai`,    lastModified: now, changeFrequency: 'weekly', priority: 0.7 });
+  urls.push({ url: `${DOMAIN}/first-night-decoration-hyderabad`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 });
+
   // ── All service pages ──────────────────────────────────────────────────────
   SERVICES.filter(s => s.slug !== 'addons').forEach(s => {
     // Main service page (highest priority after homepage)

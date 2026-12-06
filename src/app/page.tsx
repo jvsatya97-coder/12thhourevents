@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   title: '12th Hour Events | Party & Birthday Decoration Service — Pan India',
   description: 'Book professional party decorators near you. Birthday, anniversary, theme, room & surprise setups. Same-day available. Quick WhatsApp booking. 5000+ happy customers.',
   keywords: 'party decoration, birthday decoration, anniversary decoration, room decoration, party decorator near me',
+  alternates: { canonical: 'https://12thhourevents.in' },
   openGraph: {
     title: '12th Hour Events — Premium Party Decoration Service',
     description: 'Same-day party decorations across India. 5000+ happy customers. Book in 2 minutes on WhatsApp!',

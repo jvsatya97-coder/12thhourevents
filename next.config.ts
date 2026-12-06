@@ -22,6 +22,18 @@ const redirects = cities.flatMap(city =>
   }))
 );
 
+// room-decoration/* → balloon-decoration/* (permanent 301 HTTP redirects)
+// These pages use Next.js redirect() which is a JS redirect, not HTTP 301.
+// Moving them here makes them proper HTTP 301s that Google respects for crawl budget.
+const roomDecorationRedirects = [
+  { source: '/room-decoration', destination: '/balloon-decoration', permanent: true },
+  ...cities.map(city => ({
+    source: `/room-decoration-${city}`,
+    destination: `/balloon-decoration-${city}`,
+    permanent: true,
+  })),
+];
+
 // Redirect old product URLs without city → /product/delhi/[id]
 // These were indexed before city was added to the URL structure
 const productRedirects = [
@@ -68,7 +80,7 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [...redirects, ...productRedirects];
+    return [...redirects, ...productRedirects, ...roomDecorationRedirects];
   },
 };
 export default nextConfig;
