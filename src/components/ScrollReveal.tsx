@@ -17,7 +17,8 @@ export default function ScrollReveal({ children, className = '', delay = 0 }: {
         if (entry.isIntersecting) {
           setTimeout(() => {
             el.style.opacity = '1';
-            el.style.transform = 'translateY(0)';
+            el.style.transform = 'translate3d(0, 0, 0)';
+            el.style.willChange = 'auto'; // release after animation completes
           }, delay);
           observer.disconnect();
         }
@@ -35,7 +36,10 @@ export default function ScrollReveal({ children, className = '', delay = 0 }: {
       className={className}
       style={{
         opacity: 0,
-        transform: 'translateY(28px)',
+        // translate3d keeps the animation on the GPU compositor thread,
+        // avoiding layout/paint work on the main thread (PageSpeed: non-composited animations)
+        transform: 'translate3d(0, 28px, 0)',
+        willChange: 'opacity, transform',
         transition: 'opacity 0.55s cubic-bezier(.4,0,.2,1), transform 0.55s cubic-bezier(.4,0,.2,1)',
       }}
     >

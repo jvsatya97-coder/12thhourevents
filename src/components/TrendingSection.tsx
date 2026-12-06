@@ -1,7 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { fetchProducts, getPrice, Product, toThumbUrl } from '@/lib/products';
+import { getPrice, Product, toThumbUrl } from '@/lib/products';
 import { useCity } from '@/context/CityContext';
 import BookingModal from '@/components/BookingModal';
 
@@ -18,22 +18,15 @@ function badge(p: Product): string {
   return TREND_BADGES[hash % TREND_BADGES.length];
 }
 
-export default function TrendingSection() {
+interface Props { initialProducts?: Product[] }
+
+export default function TrendingSection({ initialProducts = [] }: Props) {
   const { city } = useCity();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
   const [bookingProduct, setBookingProduct] = useState<Product | null>(null);
 
-  useEffect(() => {
-    fetchProducts().then(all => {
-      // Pick highest-scoring across categories
-      const sorted = [...all].sort((a, b) => heatScore(b) - heatScore(a)).slice(0, 6);
-      setProducts(sorted);
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
+  // Sort by heat score from server-provided data — no extra fetch needed
+  const products = [...initialProducts].sort((a, b) => heatScore(b) - heatScore(a)).slice(0, 6);
 
-  if (loading) return null; // silence while loading
   if (products.length === 0) return null;
 
   return (

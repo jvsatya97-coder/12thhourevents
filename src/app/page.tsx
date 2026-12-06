@@ -7,13 +7,16 @@ import HomeHero from '@/components/HomeHero';
 import OccasionBar from '@/components/OccasionBar';
 import ScrollReveal from '@/components/ScrollReveal';
 import TransformationGallery from '@/components/TransformationGallery';
-import SameDayCountdown from '@/components/SameDayCountdown';
+import dynamic from 'next/dynamic';
 import TrendingSection from '@/components/TrendingSection';
-import EventCountdown from '@/components/EventCountdown';
+
+// Lazy-load below-fold interactive components so they don't block LCP hydration
+const SameDayCountdown = dynamic(() => import('@/components/SameDayCountdown'), { ssr: false });
+const EventCountdown   = dynamic(() => import('@/components/EventCountdown'),   { ssr: false });
+const PartyPlannerQuiz = dynamic(() => import('@/components/PartyPlannerQuiz'), { ssr: false });
+const SlotChecker      = dynamic(() => import('@/components/SlotChecker'),      { ssr: false });
 import ReferralCard from '@/components/ReferralCard';
 import MidnightSetup from '@/components/MidnightSetup';
-import PartyPlannerQuiz from '@/components/PartyPlannerQuiz';
-import SlotChecker from '@/components/SlotChecker';
 
 export const metadata: Metadata = {
   title: '12th Hour Events | Party & Birthday Decoration Service — Pan India',
@@ -282,7 +285,7 @@ export default async function Home() {
       <MidnightSetup />
 
       {/* Trending packages section */}
-      <TrendingSection />
+      <TrendingSection initialProducts={allProducts} />
 
       {/* How It Works */}
       <section className="py-12 md:py-16 bg-gradient-to-br from-orange-50 to-amber-50">
