@@ -243,7 +243,7 @@ export default function ProductGrid({ cat, limit, title, showFilters = false, in
       })()}
 
       <div className="product-grid">
-        {products.map(p => <ProductCard key={p.id} p={p} />)}
+        {products.map((p, i) => <ProductCard key={p.id} p={p} priority={i === 0} />)}
       </div>
     </div>
   );

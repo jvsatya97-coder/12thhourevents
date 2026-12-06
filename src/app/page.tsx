@@ -152,7 +152,7 @@ export default async function Home() {
               className="relative flex items-center justify-between rounded-2xl px-6 py-5 text-white hover:opacity-95 transition shadow-lg shadow-purple-200 overflow-hidden"
               style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #db2777 100%)' }}>
               <div className="absolute inset-0 opacity-25"
-                style={{ backgroundImage: "url('https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=900&q=60')", backgroundSize: 'cover', backgroundPosition: 'center' }} />
+                data-bg="https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=900&q=60" />
               <div className="absolute inset-0 bg-gradient-to-r from-purple-900/60 to-transparent" />
               <div className="relative flex items-center gap-4">
                 <span className="text-5xl">🎪</span>
@@ -174,7 +174,7 @@ export default async function Home() {
               className="relative flex items-center justify-between rounded-2xl px-6 py-4 text-white hover:opacity-95 transition shadow-lg overflow-hidden"
               style={{ background: 'linear-gradient(135deg, #e60023 0%, #ad081b 100%)' }}>
               <div className="absolute inset-0 opacity-20"
-                style={{ backgroundImage: "url('https://images.unsplash.com/photo-1513151233558-d860c5398176?w=900&q=60')", backgroundSize: 'cover', backgroundPosition: 'center' }} />
+                data-bg="https://images.unsplash.com/photo-1513151233558-d860c5398176?w=900&q=60" />
               <div className="absolute inset-0 bg-gradient-to-r from-red-900/60 to-transparent" />
               <div className="relative flex items-center gap-4">
                 <span className="text-4xl">📌</span>
@@ -189,11 +189,12 @@ export default async function Home() {
             </Link>
           </div>
 
+          {/* Service cards: bg images loaded lazily via IntersectionObserver */}
           <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
             {SERVICES.filter(s => s.slug !== 'activities' && s.slug !== 'pinterest-edition').map((s, i) => (
               <Link key={s.slug} href={`/${s.slug}`}
                 className={`service-img-card bg-gradient-to-br ${SERVICE_COLORS[i % SERVICE_COLORS.length]}`}
-                style={SERVICE_IMAGES[s.slug] ? { backgroundImage: `url('${SERVICE_IMAGES[s.slug]}')`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}>
+                data-bg={SERVICE_IMAGES[s.slug] || ''}>
                 <div className="overlay" />
                 <div className="label">
                   <div className="text-xl mb-0.5">{s.emoji}</div>
@@ -202,6 +203,22 @@ export default async function Home() {
               </Link>
             ))}
           </div>
+          {/* Lazy-load service card backgrounds when they enter the viewport */}
+          <script dangerouslySetInnerHTML={{ __html: `
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        var el=e.target, bg=el.getAttribute('data-bg');
+        if(bg){ el.style.backgroundImage='url('+bg+')'; el.style.backgroundSize='cover'; el.style.backgroundPosition='center'; }
+        io.unobserve(el);
+      }
+    });
+  },{rootMargin:'200px'});
+  document.querySelectorAll('[data-bg]').forEach(function(el){ io.observe(el); });
+})();
+` }} />
         </div>
       </section>
 
@@ -491,7 +508,7 @@ export default async function Home() {
       {/* Final CTA */}
       <section className="py-14 md:py-20 relative overflow-hidden">
         <div className="absolute inset-0"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1464349153735-7db50ed83c84?w=1200&q=60')", backgroundSize: 'cover', backgroundPosition: 'center' }} />
+          data-bg="https://images.unsplash.com/photo-1464349153735-7db50ed83c84?w=1200&q=60" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/75 to-black/85" />
         <div className="max-w-3xl mx-auto px-4 text-center relative z-10 text-white">
           <div className="text-5xl mb-4">🎉</div>

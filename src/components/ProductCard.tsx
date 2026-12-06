@@ -19,7 +19,7 @@ function pseudoRating(id: string) {
   return { reviews, rating, showUrgency, slots };
 }
 
-export default function ProductCard({ p }: { p: Product }) {
+export default function ProductCard({ p, priority }: { p: Product; priority?: boolean }) {
   const { city, cityName } = useCity();
   const { add: compareAdd, has: compareHas, items: compareItems } = useCompare();
   const price = getPrice(p, city);
@@ -69,8 +69,9 @@ export default function ProductCard({ p }: { p: Product }) {
               src={imgSrc}
               alt={p.name}
               className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
-              loading="lazy"
-              decoding="async"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : 'auto'}
+              decoding={priority ? 'sync' : 'async'}
               referrerPolicy="no-referrer"
               onError={handleImgError}
             />
