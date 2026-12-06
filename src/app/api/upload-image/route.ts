@@ -6,6 +6,11 @@ const GH_OWNER = 'jvsatya97-coder';
 const GH_REPO  = '12thhourevents';
 const GH_BRANCH = 'main';
 
+// jsDelivr serves GitHub files at the edge within ~2-3 seconds of a commit.
+// This means uploaded images are live almost immediately — no Netlify deploy needed.
+// URL format: https://cdn.jsdelivr.net/gh/<owner>/<repo>@<branch>/public/products/<file>
+const JSDELIVR_BASE = `https://cdn.jsdelivr.net/gh/${GH_OWNER}/${GH_REPO}@${GH_BRANCH}/public/products`;
+
 /**
  * POST /api/upload-image
  * Body: multipart/form-data with field "file" (image)
@@ -82,9 +87,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: `GitHub error ${ghRes.status}: ${err}` }, { status: 502 });
     }
 
-    // The image will be live at /products/<filename> after Netlify deploys
-    // Netlify auto-deploys on every push, usually in ~30–60 seconds
-    const url = `/products/${filename}`;
+    // Return jsDelivr CDN URL — live within ~2-3 seconds of the GitHub commit.
+    // jsDelivr caches GitHub content at the edge globally; no Netlify deploy needed.
+    // The /products/<filename> local path also works after Netlify next deploys.
+    const url = `${JSDELIVR_BASE}/${filename}`;
     return NextResponse.json({ ok: true, url });
 
   } catch (err) {

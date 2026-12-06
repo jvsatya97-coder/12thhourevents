@@ -294,9 +294,11 @@ export default function AdminPage() {
     }));
   };
 
-  // ── Upload image via /api/upload-image → GitHub → Netlify static ──────
-  // Images land in public/products/ in the repo and are served as /products/*.webp
-  // This is permanent, free, and consistent with all existing product images.
+  // ── Upload image via /api/upload-image → GitHub commit → jsDelivr CDN ──
+  // The server commits the image to public/products/ on GitHub and returns a
+  // jsDelivr CDN URL (cdn.jsdelivr.net/gh/...) which is live within ~2-3 seconds
+  // of the commit — no Netlify deploy needed. jsDelivr caches GitHub files
+  // at the edge so images appear instantly after upload.
   const uploadFile = async (file: File, idx: number) => {
     setForm(f => {
       const imgs = [...f.images];
@@ -1739,7 +1741,7 @@ export default function AdminPage() {
               className="border-2 border-dashed border-orange-300 rounded-xl p-5 text-center cursor-pointer hover:bg-orange-50 transition mb-4">
               <div className="text-3xl mb-1">📁</div>
               <p className="font-semibold text-gray-700 text-sm">Tap to upload photos</p>
-              <p className="text-xs text-gray-400 mt-1">JPG, PNG, WEBP • Saved to repo → live in ~60 sec after Netlify deploys</p>
+              <p className="text-xs text-gray-400 mt-1">JPG, PNG, WEBP • Uploaded to GitHub → live in ~5 sec via CDN</p>
             </div>
             <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={e => handleFiles(e.target.files)} />
 
