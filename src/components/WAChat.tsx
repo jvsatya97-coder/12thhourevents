@@ -4,15 +4,15 @@ import { usePathname } from 'next/navigation';
 import { trackWhatsApp } from '@/lib/tracking';
 import { triggerWACapture } from './WALeadCapture';
 
-const WA_BASE = `Hello! 👋 Welcome to 12th Hour EVENTS – Favourite Party Planners.\n\nThank you for considering us for your special occasion! ❤️\n\nWe create beautiful, premium-looking decorations at affordable prices.\n\nWe provide event decoration services across multiple cities.\n\nLet's plan something beautiful together! ✨\n\nMay we know a few details about your event?\n\n1. Occasion:`;
+const WA_BASE = `Hello! 👋 Welcome to 12th Hour EVENTS – Favourite Party Planners.\n\nThank you for considering us for your special occasion! ❤️\n\nWe specialize in both stunning Event Decorations 🎨 and fun Kids & Party Activities 🎪 — so you can get everything under one roof!\n\nWe serve multiple cities across India.\n\nLet's plan something beautiful together! ✨\n\nMay we know a few details?\n\n1. What are you looking for?\n   ☐ Decoration\n   ☐ Activities (games, entertainers, etc.)\n   ☐ Both Decoration + Activities\n2. Occasion:`;
 
 const QUICK_REPLIES = [
-  { label: '🎂 Birthday Decoration',  text: `${WA_BASE} Birthday\n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
-  { label: '💑 Anniversary Setup',    text: `${WA_BASE} Anniversary\n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
-  { label: '📦 Check Package Prices', text: `${WA_BASE} \n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
-  { label: '📅 Check Slot Availability', text: `${WA_BASE} \n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
-  { label: '🎁 Surprise Room Setup',  text: `${WA_BASE} Surprise Room\n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
-  { label: '💰 Get Custom Quote',     text: `${WA_BASE} \n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
+  { label: '🎂 Birthday Decoration',     text: `${WA_BASE} Birthday\n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
+  { label: '💑 Anniversary Setup',       text: `${WA_BASE} Anniversary\n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
+  { label: '🎪 Kids Activities',         text: `${WA_BASE} \n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
+  { label: '🎨 Decoration + Activities', text: `${WA_BASE} \n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
+  { label: '🎁 Surprise Room Setup',     text: `${WA_BASE} Surprise Room\n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
+  { label: '💰 Get Custom Quote',        text: `${WA_BASE} \n3. Event Date:\n4. City & Location:\n5. Any specific preferences:` },
 ];
 
 const CHAT_INTRO = "Hi there! 👋 How can I help you celebrate today?";

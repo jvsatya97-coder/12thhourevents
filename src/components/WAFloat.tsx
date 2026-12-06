@@ -36,7 +36,7 @@ export default function WAFloat() {
         .wa-float:hover .wa-label { display: inline; }
       `}</style>
       <button
-        onClick={() => triggerWACapture({ waText: 'Hello! 👋 Welcome to 12th Hour EVENTS – Favourite Party Planners.\n\nThank you for considering us for your special occasion! ❤️\n\nWe create beautiful, premium-looking decorations at affordable prices.\n\nWe provide event decoration services across multiple cities.\n\nLet\'s plan something beautiful together! ✨\n\nMay we know a few details about your event?\n\n1. Occasion:\n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):', source: 'wa-float' })}
+        onClick={() => triggerWACapture({ waText: 'Hello! 👋 Welcome to 12th Hour EVENTS – Favourite Party Planners.\n\nThank you for considering us for your special occasion! ❤️\n\nWe specialize in both stunning Event Decorations 🎨 and fun Kids & Party Activities 🎪 — so you can get everything under one roof!\n\nWe serve multiple cities across India.\n\nLet\'s plan something beautiful together! ✨\n\nMay we know a few details?\n\n1. What are you looking for?\n   ☐ Decoration\n   ☐ Activities (games, entertainers, etc.)\n   ☐ Both Decoration + Activities\n2. Occasion:\n3. Event Date:\n4. City & Location:\n5. Any specific preferences:', source: 'wa-float' })}
         className={`wa-float fixed ${isProductPage ? 'bottom-32' : 'bottom-20'} right-4 md:bottom-8 md:right-6 z-50 w-14 h-14 md:w-14 md:h-14 rounded-full shadow-2xl flex items-center justify-center text-2xl`}
         style={{ background: '#25d366' }}
         aria-label="Chat on WhatsApp"
