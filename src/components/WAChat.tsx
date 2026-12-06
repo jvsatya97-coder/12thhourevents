@@ -4,13 +4,15 @@ import { usePathname } from 'next/navigation';
 import { trackWhatsApp } from '@/lib/tracking';
 import { triggerWACapture } from './WALeadCapture';
 
+const WA_BASE = `Hello! 👋 Welcome to 12th Hour EVENTS – Favourite Party Planners.\n\nThank you for considering us for your special occasion! ❤️\n\nWe create beautiful, premium-looking decorations at affordable prices.\n\nWe provide event decoration services across multiple cities.\n\nLet's plan something beautiful together! ✨\n\nMay we know a few details about your event?\n\n1. Occasion:`;
+
 const QUICK_REPLIES = [
-  { label: '🎂 Birthday Decoration', text: 'Hi! I want to book a birthday decoration. Can you help me?' },
-  { label: '💑 Anniversary Setup', text: 'Hi! I need an anniversary decoration setup. Please share details!' },
-  { label: '📦 Check Package Prices', text: 'Hi! Can you share the package prices and options available?' },
-  { label: '📅 Check Slot Availability', text: 'Hi! I want to check slot availability for my event. Can you help?' },
-  { label: '🎁 Surprise Room Setup', text: 'Hi! I want to book a surprise room decoration. Please help!' },
-  { label: '💰 Get Custom Quote', text: 'Hi! I need a custom decoration quote for my event. Can you help?' },
+  { label: '🎂 Birthday Decoration',  text: `${WA_BASE} Birthday\n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
+  { label: '💑 Anniversary Setup',    text: `${WA_BASE} Anniversary\n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
+  { label: '📦 Check Package Prices', text: `${WA_BASE} \n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
+  { label: '📅 Check Slot Availability', text: `${WA_BASE} \n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
+  { label: '🎁 Surprise Room Setup',  text: `${WA_BASE} Surprise Room\n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
+  { label: '💰 Get Custom Quote',     text: `${WA_BASE} \n2. Event Date:\n3. City & Location:\n4. Preferred Decoration (if any):` },
 ];
 
 const CHAT_INTRO = "Hi there! 👋 How can I help you celebrate today?";
