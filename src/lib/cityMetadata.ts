@@ -1,6 +1,24 @@
 import type { Metadata } from 'next';
 import { DOMAIN } from '@/lib/config';
 
+// Per-service OG images — upload a 1200×630 jpg for each service to /public/og/
+// and it will automatically be used for all city pages for that service.
+// Falls back to the generic og-image.jpg if a service-specific one doesn't exist.
+const SERVICE_OG_IMAGES: Record<string, string> = {
+  'birthday-decoration':    `${DOMAIN}/og/birthday-decoration.jpg`,
+  'theme-decoration':       `${DOMAIN}/og/theme-decoration.jpg`,
+  'activities':             `${DOMAIN}/og/activities.jpg`,
+  'pinterest-edition':      `${DOMAIN}/og/pinterest-edition.jpg`,
+  'anniversary-decoration': `${DOMAIN}/og/anniversary-decoration.jpg`,
+  'balloon-decoration':     `${DOMAIN}/og/balloon-decoration.jpg`,
+  'baby-shower':            `${DOMAIN}/og/baby-shower.jpg`,
+  'welcome-baby':           `${DOMAIN}/og/welcome-baby.jpg`,
+  'bachelorette-party':     `${DOMAIN}/og/bachelorette-party.jpg`,
+  'corporate-events':       `${DOMAIN}/og/corporate-events.jpg`,
+  'first-night-decoration': `${DOMAIN}/og/first-night-decoration.jpg`,
+};
+const DEFAULT_OG_IMAGE = `${DOMAIN}/og-image.jpg`;
+
 // Service-specific SEO templates — keyword-rich, intent-matched
 const SERVICE_META: Record<string, { title: (city: string) => string; description: (city: string) => string }> = {
   'birthday-decoration': {
@@ -43,6 +61,10 @@ const SERVICE_META: Record<string, { title: (city: string) => string; descriptio
     title: (city) => `Corporate Event Decoration in ${city} | Office Party Setup — 12th Hour Events`,
     description: (city) => `Professional corporate event decoration in ${city} ✓ Office parties, product launches, award nights ✓ Branded setups available ✓ Same-day service ✓ WhatsApp in 2 mins — 12th Hour Events.`,
   },
+  'first-night-decoration': {
+    title: (city) => `First Night Decoration in ${city} | Romantic Room Setup — 12th Hour Events`,
+    description: (city) => `Romantic first night decoration in ${city} ✓ Rose petals, fairy lights, candles, balloons & floral setups ✓ Hotel & home room decoration ✓ Same-day available ✓ From ₹999 ✓ WhatsApp in 2 mins — 12th Hour Events.`,
+  },
 };
 
 const DEFAULT_META = {
@@ -73,6 +95,7 @@ export function generateCityMetadata({
     : DEFAULT_META.description(serviceName, cityName);
 
   const url = serviceSlug && citySlug ? `${DOMAIN}/${serviceSlug}-${citySlug}` : DOMAIN;
+  const ogImage = (serviceSlug && SERVICE_OG_IMAGES[serviceSlug]) || DEFAULT_OG_IMAGE;
 
   return {
     title,
@@ -83,11 +106,13 @@ export function generateCityMetadata({
       description,
       type: 'website',
       url,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: `${serviceName} in ${cityName} — 12th Hour Events` }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      images: [ogImage],
     },
   };
 }

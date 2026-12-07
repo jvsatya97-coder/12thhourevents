@@ -21,6 +21,51 @@ const ACTIVITIES_FAQS = [
   { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us your preferred activity, date and venue → Confirm payment → Performer arrives at your venue on time. Done in under 10 minutes!' },
 ];
 
+// Service-specific FAQ sets — keyed by serviceSlug.
+// City pages with these slugs get richer, intent-matched FAQs instead of the generic default.
+const SERVICE_FAQS: Record<string, { q: string; a: string }[]> = {
+  'first-night-decoration': [
+    { q: 'How much does first night decoration cost?', a: 'First night decoration packages start from ₹999. Prices vary by package (rose petals, fairy lights, candles, floral setups). All prices are inclusive of setup — no hidden charges.' },
+    { q: 'Do you set up first night decoration at hotels?', a: 'Yes! We coordinate with the hotel and set up the room before you arrive. We work with all major hotels across our service cities.' },
+    { q: 'Can I book same-day first night decoration?', a: 'Yes, same-day bookings are available subject to slot availability. WhatsApp us and we confirm within minutes.' },
+    { q: 'What is included in first night decoration?', a: 'Depending on the package: rose petals on bed, fairy lights, candles, floral arrangements, balloons, heart-shaped setups and more. Each package listing shows exact inclusions.' },
+    { q: 'Is the decoration set up privately before we arrive?', a: 'Yes, our team sets up before your arrival and exits before you check in, ensuring a private and romantic surprise.' },
+    { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us with your hotel/home address and check-in date → Confirm payment → We set up before you arrive. Done in under 10 minutes.' },
+  ],
+  'anniversary-decoration': [
+    { q: 'How much does anniversary decoration cost?', a: 'Anniversary decoration starts from ₹999. We have packages from simple balloon setups to premium rose petal + fairy light + candle setups for all budgets.' },
+    { q: 'Can you do a surprise anniversary decoration?', a: 'Yes! We specialise in surprise setups. Coordinate with us secretly and we will set up while your partner is away — then invite them in.' },
+    { q: 'Do you set up at hotels for anniversaries?', a: 'Yes, we coordinate with hotels directly and set up your anniversary decoration before you arrive.' },
+    { q: 'Can I book same-day anniversary decoration?', a: 'Yes! Same-day setups are available. WhatsApp us and we confirm availability within minutes.' },
+    { q: 'What is included in anniversary decoration?', a: 'Our packages include balloon setups, rose petals, fairy lights, candles, heart decorations, foil balloons and more. See each listing for exact inclusions.' },
+    { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us your venue and date → Confirm payment → We arrive and set up. Done in under 10 minutes.' },
+  ],
+  'birthday-decoration': [
+    { q: 'How much does birthday decoration cost?', a: 'Birthday decoration starts from ₹999. We have packages from simple balloon setups to full theme decorations for all budgets.' },
+    { q: 'Can I book same-day birthday decoration?', a: 'Yes! Same-day birthday decoration setups are available. WhatsApp us and we confirm availability in minutes.' },
+    { q: 'What is included in birthday decoration?', a: 'Packages typically include balloons, banners, foil balloons, LED fairy lights and more. Each listing shows exact inclusions.' },
+    { q: 'Do you set up at home?', a: 'Yes, we set up at homes, hotels, banquet halls and offices anywhere in our service cities.' },
+    { q: 'How long does the setup take?', a: 'Most setups take 45–90 minutes depending on the package. We arrive at your preferred time and complete the setup before your event starts.' },
+    { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us your preferred package and date → Confirm payment → We set up at your venue. Done in under 10 minutes.' },
+  ],
+  'baby-shower': [
+    { q: 'How much does baby shower decoration cost?', a: 'Baby shower decoration starts from ₹999. We have packages for gender reveal themes, floral setups and balloon arrangements for all budgets.' },
+    { q: 'Do you do gender reveal setups?', a: 'Yes! We offer gender reveal themes with blue/pink balloon bursts, smoke cannons and floral setups. WhatsApp us for custom options.' },
+    { q: 'Can I book same-day baby shower decoration?', a: 'Yes, same-day setups are available subject to slot availability. WhatsApp us and we confirm within minutes.' },
+    { q: 'What is included in baby shower decoration?', a: 'Packages include balloon setups, floral arrangements, themed banners, fairy lights and gender-specific décor. See each listing for exact items.' },
+    { q: 'Do you set up at home and banquet halls?', a: 'Yes, we set up at homes, hotels, banquet halls, restaurants and any venue in our service cities.' },
+    { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us your venue and date → Confirm payment → We set up before the event. Done in under 10 minutes.' },
+  ],
+  'bachelorette-party': [
+    { q: 'How much does bachelorette party decoration cost?', a: 'Bachelorette party decoration starts from ₹999. We have packages from fun balloon setups to premium neon sign + floral setups.' },
+    { q: 'Do you have bride-to-be themes?', a: 'Yes! Our bachelorette packages include bride-to-be banners, neon signs, balloon arches, floral setups, and pink & gold themes.' },
+    { q: 'Can I book same-day bachelorette decoration?', a: 'Yes, same-day setups are available. WhatsApp us and we confirm in minutes.' },
+    { q: 'Do you set up at home and hotel rooms?', a: 'Yes, we set up at homes, hotel rooms, farmhouses and any party venue in our service cities.' },
+    { q: 'What is included in bachelorette decoration?', a: 'Depending on the package: bride-to-be banners, neon signs, balloon arches, rose petals, fairy lights and more. See each listing for exact inclusions.' },
+    { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us your venue and date → Confirm payment → We set up before you arrive. Done in under 10 minutes.' },
+  ],
+};
+
 const CITY_FAQS: Record<string, { q: string; a: string }[]> = {
   default: [
     { q: 'How much does decoration cost?', a: 'Packages start from ₹999. Prices vary by package and city. All prices shown are inclusive of setup charges — no hidden fees.' },
@@ -41,7 +86,10 @@ const ACTIVITY_TYPES = [
 
 export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emoji, citySlug, cityName, initialProducts }: Props) {
   const isActivities = cat === 'act-artists';
-  const faqs = isActivities ? ACTIVITIES_FAQS : (CITY_FAQS[`${serviceSlug}-${citySlug}`] || CITY_FAQS.default);
+  // Priority: 1) activity-specific FAQs 2) service-specific FAQs 3) city+service custom 4) default
+  const faqs = isActivities
+    ? ACTIVITIES_FAQS
+    : (SERVICE_FAQS[serviceSlug] || CITY_FAQS[`${serviceSlug}-${citySlug}`] || CITY_FAQS.default);
   // Sort server-rendered products so pinned items appear first (same order as client grid)
   const sortedInitial = initialProducts ? sortProductsFeatured(initialProducts, citySlug, cat) : undefined;
   const pageUrl = `${DOMAIN}/${serviceSlug}-${citySlug}`;
