@@ -7,7 +7,7 @@ import { DOMAIN } from '@/lib/config';
 const SERVICE_OG_IMAGES: Record<string, string> = {
   'birthday-decoration':    `${DOMAIN}/og/birthday-decoration.jpg`,
   'theme-decoration':       `${DOMAIN}/og/theme-decoration.jpg`,
-  'activities':             `${DOMAIN}/og/activities.jpg`,
+  'activities':             `${DOMAIN}/og/activities.png`,
   'pinterest-edition':      `${DOMAIN}/og/pinterest-edition.jpg`,
   'anniversary-decoration': `${DOMAIN}/og/anniversary-decoration.jpg`,
   'balloon-decoration':     `${DOMAIN}/og/balloon-decoration.jpg`,

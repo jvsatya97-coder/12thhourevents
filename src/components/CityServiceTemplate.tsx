@@ -146,42 +146,73 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaBreadcrumb) }} />
 
       {/* Hero */}
-      <section className="hero-bg text-white py-14 relative">
-        <div className="relative z-10 max-w-4xl mx-auto px-4 text-center">
-          {/* Breadcrumb visible */}
-          <nav className="text-xs text-gray-400 mb-4" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-white">Home</Link>
-            <span className="mx-1">›</span>
-            <Link href={`/${serviceSlug}`} className="hover:text-white">{serviceName}</Link>
-            <span className="mx-1">›</span>
-            <span className="text-gray-200">{cityName}</span>
-          </nav>
-          <div className="text-5xl mb-3">{emoji}</div>
-          <h1 className="text-3xl md:text-5xl font-extrabold mb-3">
-            {isActivities ? `Kids Party Entertainment in ${cityName}` : `${serviceName} in ${cityName}`}
-          </h1>
-          <p className="text-gray-300 text-lg mb-2">
-            {isActivities
-              ? `Magicians, face painters, tattoo artists & balloon modelers in ${cityName} — book for your kid's birthday party!`
-              : `Premium ${serviceName.toLowerCase()} in ${cityName} — same-day setup, transparent pricing, WhatsApp booking!`}
-          </p>
-          <p className="text-orange-300 text-sm font-semibold mb-6">⚡ Packages from ₹999 · 5000+ events done · 4.9★ rated</p>
-          {isActivities ? (
+      {isActivities ? (
+        /* Activities hero — uses the branded banner image with a dark overlay */
+        <section
+          className="text-white py-14 relative overflow-hidden"
+          style={{
+            backgroundImage: 'url(/activities-banner.png)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center top',
+          }}
+        >
+          {/* Dark overlay so text stays readable over the colourful photo */}
+          <div className="absolute inset-0 bg-black/55" />
+          <div className="relative z-10 max-w-4xl mx-auto px-4 text-center">
+            <nav className="text-xs text-gray-300 mb-4" aria-label="Breadcrumb">
+              <Link href="/" className="hover:text-white">Home</Link>
+              <span className="mx-1">›</span>
+              <Link href={`/${serviceSlug}`} className="hover:text-white">{serviceName}</Link>
+              <span className="mx-1">›</span>
+              <span className="text-gray-200">{cityName}</span>
+            </nav>
+            <div className="text-5xl mb-3">{emoji}</div>
+            <h1 className="text-3xl md:text-5xl font-extrabold mb-3 drop-shadow-lg">
+              Kids Party Entertainment in {cityName}
+            </h1>
+            <p className="text-gray-200 text-lg mb-2 drop-shadow">
+              Magicians, face painters, tattoo artists &amp; balloon modelers in {cityName} — book for your kid&apos;s birthday party!
+            </p>
+            <p className="text-yellow-300 text-sm font-semibold mb-6">⚡ Packages from ₹999 · 5000+ events done · 4.9★ rated</p>
             <div className="flex flex-wrap gap-2 justify-center mb-6">
               {['🎩 Magician', '🎨 Face Painting', '🖊️ Tattoos', '🎈 Balloon Modeling', '🖼️ Caricature', '✂️ Craft'].map(a => (
-                <span key={a} className="bg-white/15 border border-white/25 rounded-full px-3 py-1 text-sm font-medium">{a}</span>
+                <span key={a} className="bg-white/20 border border-white/30 rounded-full px-3 py-1 text-sm font-medium backdrop-blur-sm">{a}</span>
               ))}
             </div>
-          ) : null}
-          <a
-            href={isActivities
-              ? `https://wa.me/918073552837?text=Hi! I want to book kids party entertainment in ${cityName}. Can you help?`
-              : 'https://wa.me/918073552837'}
-            target="_blank" rel="noopener noreferrer" className="btn-pink px-8 py-3">
-            📲 {isActivities ? `Book Kids Entertainment — WhatsApp` : `Book in ${cityName} — WhatsApp`}
-          </a>
-        </div>
-      </section>
+            <a
+              href={`https://wa.me/918073552837?text=Hi! I want to book kids party entertainment in ${cityName}. Can you help?`}
+              target="_blank" rel="noopener noreferrer" className="btn-pink px-8 py-3">
+              📲 Book Kids Entertainment — WhatsApp
+            </a>
+          </div>
+        </section>
+      ) : (
+        <section className="hero-bg text-white py-14 relative">
+          <div className="relative z-10 max-w-4xl mx-auto px-4 text-center">
+            {/* Breadcrumb visible */}
+            <nav className="text-xs text-gray-400 mb-4" aria-label="Breadcrumb">
+              <Link href="/" className="hover:text-white">Home</Link>
+              <span className="mx-1">›</span>
+              <Link href={`/${serviceSlug}`} className="hover:text-white">{serviceName}</Link>
+              <span className="mx-1">›</span>
+              <span className="text-gray-200">{cityName}</span>
+            </nav>
+            <div className="text-5xl mb-3">{emoji}</div>
+            <h1 className="text-3xl md:text-5xl font-extrabold mb-3">
+              {serviceName} in {cityName}
+            </h1>
+            <p className="text-gray-300 text-lg mb-2">
+              Premium {serviceName.toLowerCase()} in {cityName} — same-day setup, transparent pricing, WhatsApp booking!
+            </p>
+            <p className="text-orange-300 text-sm font-semibold mb-6">⚡ Packages from ₹999 · 5000+ events done · 4.9★ rated</p>
+            <a
+              href="https://wa.me/918073552837"
+              target="_blank" rel="noopener noreferrer" className="btn-pink px-8 py-3">
+              📲 Book in {cityName} — WhatsApp
+            </a>
+          </div>
+        </section>
+      )}
 
       {/* Activity types grid — only for activities pages */}
       {isActivities && (
