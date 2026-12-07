@@ -58,6 +58,7 @@ export interface LeadTrackParams {
   source?: 'book' | 'enquire';
   phone?: string;   // raw phone — hashed for enhanced conversions
   name?: string;    // used for enhanced conversions
+  email?: string;   // used for enhanced conversions
 }
 
 export function trackLead(params: LeadTrackParams = {}) {
@@ -70,18 +71,24 @@ export function trackLead(params: LeadTrackParams = {}) {
   const txId = `form_${Date.now()}`;
 
   // Enhanced conversion data — Google uses these (hashed server-side) to
-  // match this conversion back to the ad click that caused it
-  const enhanced: Record<string, string> = {};
+  // match this conversion back to the ad click that caused it.
+  // Format must match exactly what Google expects for enhanced conversions.
+  const enhanced: Record<string, unknown> = {};
   if (params.phone) {
     const digits = params.phone.replace(/\D/g, '').slice(-10);
     enhanced.phone_number = `+91${digits}`;
   }
-  if (params.name) enhanced.name = params.name.trim();
+  if (params.name) {
+    const parts = params.name.trim().split(/\s+/);
+    enhanced.first_name = parts[0] ?? '';
+    if (parts.length > 1) enhanced.last_name = parts.slice(1).join(' ');
+  }
+  if (params.email) enhanced.email = params.email.trim().toLowerCase();
+  enhanced.address = { country: 'IN' }; // helps Google match even without full address
 
   // Set enhanced conversion user data before firing the conversion event
-  if (Object.keys(enhanced).length) {
-    window.gtag('set', 'user_data', enhanced);
-  }
+  // gtag('set') persists for all subsequent gtag() calls in this page load
+  window.gtag('set', 'user_data', enhanced);
 
   const eventData = {
     event_category: 'Lead',

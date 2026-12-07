@@ -53,6 +53,7 @@ export default function GoogleTagManager() {
           gtag('config', '${ADS_ID}', {
             allow_enhanced_conversions: true,
             allow_ad_personalization_signals: true,
+            enhanced_conversions: true,
           });
           gtag('config', '${GA4_ID}', {
             page_path: window.location.pathname,
