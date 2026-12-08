@@ -9,7 +9,7 @@ import CategoryBar from '@/components/CategoryBar';
 import RecentlyViewed, { saveRecentlyViewed } from '@/components/RecentlyViewed';
 import ShareButton from '@/components/ShareButton';
 import CityModal from '@/components/CityModal';
-import { SERVICES } from '@/lib/config';
+import { SERVICES, WA_NUM } from '@/lib/config';
 
 /* ─── Phone + Pincode capture ──────────────────────────────────────────────── */
 function LeadCapture({ product, city }: { product: Product; city: string }) {
@@ -402,14 +402,18 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
             ))}
           </div>
 
-          {/* Desktop CTAs */}
-          <div className="hidden md:flex gap-3 mb-6">
-            <button onClick={() => setEnquireOpen(true)}
-              className="flex-1 border-2 border-orange-400 text-orange-500 font-bold py-3 px-4 rounded-2xl hover:bg-orange-50 transition-colors justify-center flex items-center gap-2">
-              💬 Enquire Now
-            </button>
-            <button onClick={() => setBookingOpen(true)} className="btn-pink flex-1 justify-center">
-              📋 Book Now
+          {/* Desktop CTAs — WhatsApp primary, form secondary */}
+          <div className="hidden md:flex flex-col gap-2 mb-6">
+            <a
+              href={`https://wa.me/${WA_NUM}?text=${encodeURIComponent(`Hi! I want to book: ${product.name}\nCity: ${cityName}\nPrice: ${price || product.price}`)}`}
+              target="_blank" rel="noopener noreferrer"
+              className="btn-wa flex items-center justify-center gap-2 py-3.5 text-base font-bold rounded-2xl w-full"
+            >
+              📲 Book on WhatsApp
+            </a>
+            <button onClick={() => setBookingOpen(true)}
+              className="w-full border border-gray-200 text-gray-500 text-sm py-2.5 rounded-2xl hover:bg-gray-50 transition-colors">
+              📋 Prefer a callback? Fill the form
             </button>
           </div>
 
@@ -443,17 +447,21 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
       {enquireOpen && <BookingModal product={product} onClose={() => setEnquireOpen(false)} mode="enquire" />}
       {cityModalOpen && <CityModal onClose={() => setCityModalOpen(false)} />}
 
-      {/* Mobile sticky bottom bar — sits above the mobile nav bar, with iOS safe area */}
+      {/* Mobile sticky bottom bar — WhatsApp primary, form secondary */}
       <div className="fixed bottom-14 left-0 right-0 z-[110] md:hidden bg-white border-t border-gray-200 px-4 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
         style={{ paddingTop: '10px', paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}>
         <div className="flex gap-2 max-w-lg mx-auto">
-          <button onClick={() => setEnquireOpen(true)}
-            className="flex-1 border-2 border-orange-400 text-orange-500 font-semibold py-2.5 text-sm rounded-2xl hover:bg-orange-50 transition-colors">
-            💬 Enquire
+          <button onClick={() => setBookingOpen(true)}
+            className="border border-gray-200 text-gray-500 font-semibold py-2.5 text-sm rounded-2xl px-4 hover:bg-gray-50 transition-colors whitespace-nowrap">
+            📋 Form
           </button>
-          <button onClick={() => setBookingOpen(true)} className="btn-pink flex-1 justify-center py-2.5 text-sm">
-            📋 Book Now
-          </button>
+          <a
+            href={`https://wa.me/${WA_NUM}?text=${encodeURIComponent(`Hi! I want to book: ${product.name}\nCity: ${cityName}\nPrice: ${price || product.price}`)}`}
+            target="_blank" rel="noopener noreferrer"
+            className="btn-wa flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-bold rounded-2xl"
+          >
+            📲 Book on WhatsApp
+          </a>
         </div>
       </div>
 
