@@ -479,6 +479,10 @@ export default function AdminPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
+          <a href="/admin/quotation"
+            className="text-xs font-bold px-3 py-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors border border-purple-200">
+            💬 Quote
+          </a>
           <a href="/admin/invoice"
             className="text-xs font-bold px-3 py-2 rounded-xl bg-green-50 text-green-700 hover:bg-green-100 transition-colors border border-green-200">
             🧾 Invoice

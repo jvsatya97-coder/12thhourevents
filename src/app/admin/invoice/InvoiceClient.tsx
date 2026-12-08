@@ -325,6 +325,9 @@ export default function InvoiceClient() {
           <p className="text-xs text-gray-400">12th Hour Events</p>
         </div>
         <div className="flex gap-2">
+          <a href="/admin/quotation" className="text-xs font-bold px-3 py-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200">
+            💬 Quote
+          </a>
           <a href="/admin/leads" className="text-xs font-bold px-3 py-2 rounded-xl bg-blue-50 text-blue-600 border border-blue-200">
             📊 CRM
           </a>
