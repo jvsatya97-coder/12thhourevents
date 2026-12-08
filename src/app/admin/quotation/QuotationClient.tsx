@@ -147,9 +147,7 @@ export default function QuotationClient() {
     if (validity) lines.push(`⏱ *Valid for:* ${validity} hours`);
     if (notes) lines.push(`📝 *Notes:* ${notes}`);
     lines.push(``);
-    lines.push(`📞 To confirm, reply YES or call us!`);
-    lines.push(`🌐 12thhourevents.in`);
-    if (agentName) lines.push(`\n_— ${agentName}, 12th Hour Events_`);
+    if (agentName) lines.push(`_— ${agentName}, 12th Hour Events_`);
     return lines.join('\n');
   };
 
@@ -177,6 +175,70 @@ export default function QuotationClient() {
       document.execCommand('copy');
       document.body.removeChild(ta);
       alert('Quotation copied!');
+    }
+  };
+
+  const handleSavePDF = () => {
+    if (items.length === 0) { alert('Add at least one package'); return; }
+    const rows = [...items, ...addOns].map(i =>
+      `<tr><td>${i.name}</td><td style="text-align:center">${i.qty}</td><td style="text-align:right">₹${(i.price).toLocaleString('en-IN')}</td><td style="text-align:right">₹${(i.price * i.qty).toLocaleString('en-IN')}</td></tr>`
+    ).join('');
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Quotation - ${clientName}</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 40px; color: #111; max-width: 700px; margin: auto; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #f97316; padding-bottom: 16px; margin-bottom: 24px; }
+  .brand { font-size: 22px; font-weight: 900; color: #f97316; }
+  .brand small { display: block; font-size: 12px; color: #666; font-weight: 400; }
+  .title { font-size: 28px; font-weight: 900; color: #111; margin-bottom: 20px; }
+  .meta { background: #fff7ed; border-radius: 10px; padding: 14px 18px; margin-bottom: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .meta-item { font-size: 13px; } .meta-item span { font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  th { background: #f97316; color: white; padding: 10px 12px; text-align: left; font-size: 13px; }
+  th:last-child, th:nth-child(3) { text-align: right; }
+  th:nth-child(2) { text-align: center; }
+  td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #f3f4f6; }
+  .totals { margin-left: auto; width: 240px; }
+  .totals div { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; border-bottom: 1px solid #f3f4f6; }
+  .totals .grand { font-weight: 900; font-size: 16px; color: #f97316; border-bottom: none; padding-top: 10px; }
+  .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #666; }
+  .validity { background: #fef3c7; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 20px; }
+  @media print { body { padding: 20px; } }
+</style></head><body>
+<div class="header">
+  <div class="brand">12th Hour Events<small>12thhourevents.in</small></div>
+  <div style="text-align:right;font-size:12px;color:#666">
+    <div>Date: ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+    ${agentName ? `<div>Agent: ${agentName}</div>` : ''}
+  </div>
+</div>
+<div class="title">Quotation</div>
+<div class="meta">
+  <div class="meta-item">Client: <span>${clientName}</span></div>
+  ${clientPhone ? `<div class="meta-item">Phone: <span>${clientPhone}</span></div>` : ''}
+  ${eventType ? `<div class="meta-item">Event: <span>${eventType}</span></div>` : ''}
+  ${eventDate ? `<div class="meta-item">Date: <span>${formatDate(eventDate)}</span></div>` : ''}
+  ${eventCity ? `<div class="meta-item">City: <span>${eventCity}</span></div>` : ''}
+</div>
+<table>
+  <thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+  <tbody>${rows}</tbody>
+</table>
+<div class="totals">
+  <div><span>Subtotal</span><span>₹${subtotal.toLocaleString('en-IN')}</span></div>
+  ${discountAmt > 0 ? `<div><span>Discount (${discountNum}%)</span><span>−₹${discountAmt.toLocaleString('en-IN')}</span></div>` : ''}
+  <div class="grand"><span>Total</span><span>₹${total.toLocaleString('en-IN')}</span></div>
+  ${advanceNum > 0 ? `<div><span>Advance Paid</span><span>₹${advanceNum.toLocaleString('en-IN')}</span></div><div><span>Balance Due</span><span>₹${balance.toLocaleString('en-IN')}</span></div>` : ''}
+</div>
+${validity ? `<div class="validity">⏱ This quotation is valid for <strong>${validity} hours</strong> from the date above.</div>` : ''}
+${notes ? `<div style="font-size:13px;margin-bottom:16px"><strong>Notes:</strong> ${notes}</div>` : ''}
+<div class="footer">Thank you for considering 12th Hour Events! To confirm this booking, reply YES on WhatsApp or call us.<br>12thhourevents.in</div>
+</body></html>`;
+    const win = window.open('', '_blank');
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 500);
     }
   };
 
@@ -535,21 +597,27 @@ export default function QuotationClient() {
         <div className="max-w-2xl mx-auto flex gap-2">
           <button
             onClick={handleReset}
-            className="border border-gray-200 text-gray-500 font-semibold py-3 px-4 rounded-xl text-sm hover:bg-gray-50 transition"
+            className="border border-gray-200 text-gray-500 font-semibold py-3 px-3 rounded-xl text-sm hover:bg-gray-50 transition"
           >
-            🔄 Reset
+            🔄
+          </button>
+          <button
+            onClick={handleSavePDF}
+            className="border-2 border-red-400 text-red-600 font-bold py-3 px-3 rounded-xl text-sm hover:bg-red-50 transition"
+          >
+            📄 PDF
           </button>
           <button
             onClick={handleCopyMsg}
             className="flex-1 border-2 border-orange-500 text-orange-600 font-bold py-3 rounded-xl text-sm hover:bg-orange-50 transition"
           >
-            📋 Copy Quotation
+            📋 Copy
           </button>
           <button
             onClick={handleSendWA}
             className="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl text-sm shadow-md transition"
           >
-            📲 Send on WhatsApp
+            📲 WhatsApp
           </button>
         </div>
       </div>
