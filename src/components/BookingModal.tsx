@@ -51,7 +51,10 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
 
   // Soft capture — fires when modal is closed WITHOUT submitting.
   // Avoids the onBlur race condition where blur fires just before submit click.
-  const trySoftCaptureOnClose = (currentCity: string, currentPrice: string) => {
+  // `leaving` = the visitor is leaving the page (back button, tab close, app switch) without
+  // closing the modal. A <script> tag would be cancelled mid-flight there, so we send a
+  // keepalive request instead, which the browser completes even while the page unloads.
+  const trySoftCaptureOnClose = (currentCity: string, currentPrice: string, leaving = false) => {
     if (softCapturedRef.current) return;  // already captured
     if (formSubmittedRef.current) return; // user submitted — full lead already saved
     const digits = latestPhoneRef.current.replace(/\D/g, '').slice(-10);
@@ -68,6 +71,13 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
       notes: 'User typed phone but closed modal without submitting',
       ...utms,
     };
+    if (leaving) {
+      try {
+        const qs = new URLSearchParams({ action: 'createLead', ...payload, callback: '_' }).toString();
+        fetch(`${LEADS_URL}?${qs}`, { method: 'GET', mode: 'no-cors', keepalive: true }).catch(() => {});
+      } catch { /* silent */ }
+      return;
+    }
     try {
       const script = document.createElement('script');
       const cb = `_sc_${Date.now()}`;
@@ -80,6 +90,22 @@ export default function BookingModal({ product, onClose, mode = 'book' }: Props)
   const city = selectedCity;
   const cityName = CITIES.find(c => c.slug === city)?.name || 'Delhi NCR';
   const price = getPrice(product, city);
+
+  // Visitor leaves the page with the modal still open (Back button, tab close, app switch):
+  // the ✕/backdrop handlers never run, so save a typed phone number here as well.
+  const leaveCtxRef = useRef({ city, price });
+  leaveCtxRef.current = { city, price };
+  useEffect(() => {
+    const onLeave = () => trySoftCaptureOnClose(leaveCtxRef.current.city, leaveCtxRef.current.price, true);
+    const onVisibility = () => { if (document.visibilityState === 'hidden') onLeave(); };
+    window.addEventListener('pagehide', onLeave);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', onLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const f = (k: keyof typeof form, v: string) => {
     setForm(p => ({ ...p, [k]: v }));
