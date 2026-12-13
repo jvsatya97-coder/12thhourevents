@@ -151,7 +151,7 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
         <section
           className="text-white py-14 relative overflow-hidden"
           style={{
-            backgroundImage: 'url(/activities-banner.png)',
+            backgroundImage: 'url(/activities-banner.webp)',
             backgroundSize: 'cover',
             backgroundPosition: 'center top',
           }}
