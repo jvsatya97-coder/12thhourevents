@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SERVICES, CITIES } from '@/lib/config';
-import { fetchProductsServer } from '@/lib/products';
+import { fetchProductsServer, sortProductsFeatured } from '@/lib/products';
 import ProductGrid from '@/components/ProductGrid';
 import HomeHero from '@/components/HomeHero';
 import OccasionBar from '@/components/OccasionBar';
@@ -95,6 +95,12 @@ export default async function Home() {
   const popularProducts = allProducts; // ProductGrid filters by cat internally
   const pinterestProducts = allProducts.filter(p => p.cat.toLowerCase().trim() === 'pinterest');
   const themeProducts = allProducts.filter(p => p.cat.toLowerCase().trim() === 'theme');
+  // Category tile photos: the first (featured) product photo of each category — comes from your own uploads
+  const tileImages: Record<string, string> = {};
+  for (const p of sortProductsFeatured(allProducts, 'delhi')) {
+    const key = p.cat.toLowerCase().trim();
+    if (!tileImages[key] && p.img) tileImages[key] = p.img;
+  }
 
   return (
     <div className="pb-mobile">
@@ -196,34 +202,25 @@ export default async function Home() {
 
           {/* Service cards: bg images loaded lazily via IntersectionObserver */}
           <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
-            {SERVICES.filter(s => s.slug !== 'activities' && s.slug !== 'pinterest-edition').map((s, i) => (
-              <Link key={s.slug} href={`/${s.slug}`}
-                className={`service-img-card bg-gradient-to-br ${SERVICE_COLORS[i % SERVICE_COLORS.length]}`}
-                data-bg={SERVICE_IMAGES[s.slug] || ''}>
-                <div className="overlay" />
-                <div className="label">
-                  <div className="text-xl mb-0.5">{s.emoji}</div>
-                  <div className="text-xs md:text-sm">{s.name}</div>
-                </div>
-              </Link>
-            ))}
+            {SERVICES.filter(s => s.slug !== 'activities' && s.slug !== 'pinterest-edition').map((s, i) => {
+              const photo = tileImages[s.cat] || SERVICE_IMAGES[s.slug] || '';
+              return (
+                <Link key={s.slug} href={`/${s.slug}`}
+                  className={`service-img-card bg-gradient-to-br ${SERVICE_COLORS[i % SERVICE_COLORS.length]}`}>
+                  {photo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={photo} alt={s.name} loading="lazy" decoding="async"
+                      className="absolute inset-0 w-full h-full object-cover" />
+                  )}
+                  <div className="overlay" />
+                  <div className="label">
+                    <div className="text-xl mb-0.5">{s.emoji}</div>
+                    <div className="text-xs md:text-sm">{s.name}</div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
-          {/* Lazy-load service card backgrounds when they enter the viewport */}
-          <script dangerouslySetInnerHTML={{ __html: `
-(function(){
-  if(!('IntersectionObserver' in window)) return;
-  var io = new IntersectionObserver(function(entries){
-    entries.forEach(function(e){
-      if(e.isIntersecting){
-        var el=e.target, bg=el.getAttribute('data-bg');
-        if(bg){ el.style.backgroundImage='url('+bg+')'; el.style.backgroundSize='cover'; el.style.backgroundPosition='center'; }
-        io.unobserve(el);
-      }
-    });
-  },{rootMargin:'200px'});
-  document.querySelectorAll('[data-bg]').forEach(function(el){ io.observe(el); });
-})();
-` }} />
         </div>
       </section>
 

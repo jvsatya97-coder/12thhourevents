@@ -26,6 +26,7 @@ const THEMES = [
   { slug: 'cocomelon',    emoji: '🍉', name: 'Cocomelon',         keywords: ['cocomelon', 'coco melon', 'jj', 'nursery rhyme'] },
   { slug: 'construction', emoji: '🏗️', name: 'Construction',      keywords: ['construction', 'excavator', 'builder', 'crane'] },
   { slug: 'cricket',      emoji: '🏏', name: 'Cricket',           keywords: ['cricket', 'ipl', 'cricket team', 'bat ball'] },
+  { slug: 'dinosaur',    emoji: '🦖', name: 'Dinosaur',          keywords: ['dinosaur', 'dino', 'dinosaurs', 't-rex', 'trex', 'jurassic'] },
   { slug: 'donut',        emoji: '🍩', name: 'Donut',             keywords: ['donut', 'doughnut'] },
   { slug: 'doraemon',     emoji: '🤖', name: 'Doraemon',          keywords: ['doraemon', 'nobita'] },
   { slug: 'football',     emoji: '⚽', name: 'Football',           keywords: ['football', 'soccer', 'sport', 'fifa'] },

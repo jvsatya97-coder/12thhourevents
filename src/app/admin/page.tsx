@@ -10,7 +10,7 @@ const SUBCAT_MAP: Record<string, string[]> = {
     // Alphabetical order (matches theme-decoration page)
     '1st Birthday', 'Baby Shark', 'Barbie', 'Batman', 'Bluey', 'Boss Baby',
     'Butterfly', 'Candyland', 'Carnival', 'Cars', 'Cocomelon', 'Construction',
-    'Cricket', 'Disney Princess', 'Donut', 'Doraemon', 'Football', 'Frozen',
+    'Cricket', 'Dinosaur', 'Disney Princess', 'Donut', 'Doraemon', 'Football', 'Frozen',
     "Gabby's Dollhouse", 'Harry Potter', 'Hello Kitty', 'Hot Air Balloon',
     'Hulk', 'Jungle', 'K-Pop', 'Kuromi', 'Labubu', 'LEGO', 'Mermaid',
     'Mickey Mouse', 'Minecraft', 'Minions', 'Moana', 'Ocean', 'PAW Patrol',
