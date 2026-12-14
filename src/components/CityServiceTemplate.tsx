@@ -24,14 +24,6 @@ const ACTIVITIES_FAQS = [
 // Service-specific FAQ sets — keyed by serviceSlug.
 // City pages with these slugs get richer, intent-matched FAQs instead of the generic default.
 const SERVICE_FAQS: Record<string, { q: string; a: string }[]> = {
-  'first-night-decoration': [
-    { q: 'How much does first night decoration cost?', a: 'First night decoration packages start from ₹999. Prices vary by package (rose petals, fairy lights, candles, floral setups). All prices are inclusive of setup — no hidden charges.' },
-    { q: 'Do you set up first night decoration at hotels?', a: 'Yes! We coordinate with the hotel and set up the room before you arrive. We work with all major hotels across our service cities.' },
-    { q: 'Can I book same-day first night decoration?', a: 'Yes, same-day bookings are available subject to slot availability. WhatsApp us and we confirm within minutes.' },
-    { q: 'What is included in first night decoration?', a: 'Depending on the package: rose petals on bed, fairy lights, candles, floral arrangements, balloons, heart-shaped setups and more. Each package listing shows exact inclusions.' },
-    { q: 'Is the decoration set up privately before we arrive?', a: 'Yes, our team sets up before your arrival and exits before you check in, ensuring a private and romantic surprise.' },
-    { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us with your hotel/home address and check-in date → Confirm payment → We set up before you arrive. Done in under 10 minutes.' },
-  ],
   'anniversary-decoration': [
     { q: 'How much does anniversary decoration cost?', a: 'Anniversary decoration starts from ₹999. We have packages from simple balloon setups to premium rose petal + fairy light + candle setups for all budgets.' },
     { q: 'Can you do a surprise anniversary decoration?', a: 'Yes! We specialise in surprise setups. Coordinate with us secretly and we will set up while your partner is away — then invite them in.' },

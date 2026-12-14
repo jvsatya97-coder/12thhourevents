@@ -15,7 +15,6 @@ const SERVICE_OG_IMAGES: Record<string, string> = {
   'welcome-baby':           `${DOMAIN}/og/welcome-baby.jpg`,
   'bachelorette-party':     `${DOMAIN}/og/bachelorette-party.jpg`,
   'corporate-events':       `${DOMAIN}/og/corporate-events.jpg`,
-  'first-night-decoration': `${DOMAIN}/og/first-night-decoration.jpg`,
 };
 const DEFAULT_OG_IMAGE = `${DOMAIN}/og-image.jpg`;
 
@@ -60,10 +59,6 @@ const SERVICE_META: Record<string, { title: (city: string) => string; descriptio
   'corporate-events': {
     title: (city) => `Corporate Event Decoration in ${city} | Office Party Setup — 12th Hour Events`,
     description: (city) => `Professional corporate event decoration in ${city} ✓ Office parties, product launches, award nights ✓ Branded setups available ✓ Same-day service ✓ WhatsApp in 2 mins — 12th Hour Events.`,
-  },
-  'first-night-decoration': {
-    title: (city) => `First Night Decoration in ${city} | Romantic Room Setup — 12th Hour Events`,
-    description: (city) => `Romantic first night decoration in ${city} ✓ Rose petals, fairy lights, candles, balloons & floral setups ✓ Hotel & home room decoration ✓ Same-day available ✓ From ₹999 ✓ WhatsApp in 2 mins — 12th Hour Events.`,
   },
 };
 

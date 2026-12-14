@@ -22,6 +22,16 @@ const roomDecorationRedirects = [
   })),
 ];
 
+// First night decoration was removed — 301 to the closest romantic category so any indexed URLs keep working
+const firstNightRedirects = [
+  { source: '/first-night-decoration', destination: '/anniversary-decoration', permanent: true },
+  ...cities.map(city => ({
+    source: `/first-night-decoration-${city}`,
+    destination: `/anniversary-decoration-${city}`,
+    permanent: true,
+  })),
+];
+
 // Redirect old product URLs without city → /product/delhi/[id]
 // These were indexed before city was added to the URL structure
 const productRedirects = [
@@ -74,7 +84,7 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [...redirects, ...productRedirects, ...roomDecorationRedirects];
+    return [...redirects, ...productRedirects, ...roomDecorationRedirects, ...firstNightRedirects];
   },
 };
 export default nextConfig;
