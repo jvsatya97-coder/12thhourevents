@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Product, fetchProducts, getPrice, sortProductsFeatured } from '@/lib/products';
 import { useCity } from '@/context/CityContext';
 import ProductCard from './ProductCard';
@@ -47,42 +47,48 @@ function sortProducts(products: Product[], sort: SortKey, city: string, cat?: st
   return copy;
 }
 
+// Filter by category, de-dupe, sort and collect sub-categories. Returns null when there is nothing to show yet.
+function prepare(all: Product[] | undefined, cat: string | undefined, city: string, allowEmpty = false) {
+  if (!all || (all.length === 0 && !allowEmpty)) return null;
+  let filtered = cat ? all.filter(p => p.cat.toLowerCase().trim() === cat.toLowerCase().trim()) : all;
+  if (!cat) {
+    const seen = new Set<string>();
+    filtered = filtered.filter(p => { if (seen.has(p.id)) return false; seen.add(p.id); return true; });
+  }
+  const sorted = sortProducts(filtered, 'featured', city, cat);
+  const subSet = new Set<string>();
+  sorted.forEach(p => { if (p.sub) subSet.add(p.sub); });
+  return { sorted, subs: ['All', ...Array.from(subSet)] };
+}
+
 export default function ProductGrid({ cat, limit, title, showFilters = false, initialProducts, alwaysShowSort = false }: Props) {
   const { city } = useCity();
-  const [baseProducts, setBaseProducts] = useState<Product[]>([]); // sorted by featured, all subs
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(!initialProducts || initialProducts.length === 0);
+  // When the server already fetched the products, build the grid in the very first render
+  // (no useEffect round-trip), so cards are in the HTML and nothing flashes blank before hydration.
+  const prepared = useMemo(() => prepare(initialProducts, cat, city), // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+  const [baseProducts, setBaseProducts] = useState<Product[]>(prepared?.sorted ?? []); // sorted by featured, all subs
+  const [products, setProducts] = useState<Product[]>(prepared ? (limit ? prepared.sorted.slice(0, limit) : prepared.sorted) : []);
+  const [loading, setLoading] = useState(!prepared);
   const [activeSub, setActiveSub] = useState<string>('All');
   const [activeSort, setActiveSort] = useState<SortKey>('featured');
   const [priceRange, setPriceRange] = useState(0);
   const [decorFilter, setDecorFilter] = useState('all');
-  const [subs, setSubs] = useState<string[]>([]);
+  const [subs, setSubs] = useState<string[]>(prepared?.subs ?? []);
 
-  // Load products — use server-prefetched data if available, else fetch client-side
+  // No server data → fetch client-side
   useEffect(() => {
-    const hydrate = (all: Product[]) => {
-      let filtered = cat
-        ? all.filter(p => p.cat.toLowerCase().trim() === cat.toLowerCase().trim())
-        : all;
-      if (!cat) {
-        const seen = new Set<string>();
-        filtered = filtered.filter(p => { if (seen.has(p.id)) return false; seen.add(p.id); return true; });
-      }
-      const sorted = sortProducts(filtered, 'featured', city, cat);
-      const subSet = new Set<string>();
-      sorted.forEach(p => { if (p.sub) subSet.add(p.sub); });
-      setSubs(['All', ...Array.from(subSet)]);
-      setBaseProducts(sorted);
-      setProducts(limit ? sorted.slice(0, limit) : sorted);
+    if (prepared) return;
+    let cancelled = false;
+    fetchProducts().then(all => {
+      if (cancelled) return;
+      const r = prepare(all, cat, city, true);
+      setSubs(r?.subs ?? ['All']);
+      setBaseProducts(r?.sorted ?? []);
+      setProducts(r ? (limit ? r.sorted.slice(0, limit) : r.sorted) : []);
       setLoading(false);
-    };
-
-    if (initialProducts && initialProducts.length > 0) {
-      // Server already fetched — use directly, no network call needed
-      hydrate(initialProducts);
-      return; // skip client fetch entirely when SSR data is available
-    }
-    fetchProducts().then(hydrate);
+    });
+    return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat]);
 

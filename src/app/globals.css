@@ -105,9 +105,9 @@ body {
   }
 }
 
-/* SEO server grid — hidden once JS runs so the interactive grid takes over */
+/* SEO server grid — the interactive ProductGrid now renders the same cards in the server HTML, so this copy stays hidden (kept in the DOM only as a fallback) */
 /* Crawlers (no JS) see this; users see the interactive ProductGrid below it */
-.js-ready .seo-grid { display: none; }
+.seo-grid { display: none; }
 
 /* Hero */
 .hero-bg {

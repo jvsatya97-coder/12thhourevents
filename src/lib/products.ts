@@ -177,6 +177,10 @@ let _fetching: Promise<Product[]> | null = null;
 const CLIENT_TTL = 5 * 60 * 1000; // 5 min client-side cache
 
 export async function fetchProducts(): Promise<Product[]> {
+  // On the server there is no self-hosted proxy to call (http://localhost:3000 does not exist
+  // on Netlify), so go straight to the sheet through Next's 5-minute data cache.
+  if (typeof window === 'undefined') return fetchProductsServer();
+
   const now = Date.now();
   if (_cache !== null && now - _cacheTs < CLIENT_TTL) return _cache;
   if (_fetching) return _fetching;

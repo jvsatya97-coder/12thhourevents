@@ -54,11 +54,11 @@ function SliderCard({ item }: { item: typeof TRANSFORMATIONS[0] }) {
       onTouchEnd={() => setDragging(false)}
     >
       {/* After (full width underneath) */}
-      <img src={item.after} alt="After decoration" className="absolute inset-0 w-full h-full object-cover" draggable={false} />
+      <img loading="lazy" decoding="async" src={item.after} alt="After decoration" className="absolute inset-0 w-full h-full object-cover" draggable={false} />
 
       {/* Before (clipped left portion) */}
       <div className="absolute inset-0 overflow-hidden" style={{ width: `${pos}%` }}>
-        <img src={item.before} alt="Before decoration" className="absolute inset-0 w-full h-full object-cover"
+        <img loading="lazy" decoding="async" src={item.before} alt="Before decoration" className="absolute inset-0 w-full h-full object-cover"
           style={{ width: `${10000 / pos}%`, maxWidth: 'none' }} draggable={false} />
       </div>
 

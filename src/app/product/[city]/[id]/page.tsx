@@ -3,6 +3,16 @@ import ProductContent from './ProductContent';
 import { fetchProducts, getPrice } from '@/lib/products';
 import { DOMAIN, CITIES } from '@/lib/config';
 
+// Cache each rendered product page for 5 minutes (built on first visit, then served instantly)
+// instead of re-rendering on every request and waiting on the product sheet each time.
+export const revalidate = 300;
+
+// Empty list = nothing is pre-built at deploy time; each city/product page is generated on its
+// first visit and then cached (with the revalidate window above) like the other landing pages.
+export async function generateStaticParams() {
+  return [];
+}
+
 interface PageProps {
   params: Promise<{ city: string; id: string }>;
 }
