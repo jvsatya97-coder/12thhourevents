@@ -5,6 +5,7 @@ import ProductGridServer from '@/components/ProductGridServer';
 import CategoryBar from '@/components/CategoryBar';
 import { SERVICES, DOMAIN } from '@/lib/config';
 import { type Product, sortProductsFeatured } from '@/lib/products';
+import { CITY_CONTENT } from '@/lib/cityContent';
 
 interface Props {
   cat: string; serviceName: string; serviceSlug: string; emoji: string;
@@ -79,9 +80,11 @@ const ACTIVITY_TYPES = [
 export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emoji, citySlug, cityName, initialProducts }: Props) {
   const isActivities = cat === 'act-artists';
   // Priority: 1) activity-specific FAQs 2) service-specific FAQs 3) city+service custom 4) default
-  const faqs = isActivities
+  const baseFaqs = isActivities
     ? ACTIVITIES_FAQS
     : (SERVICE_FAQS[serviceSlug] || CITY_FAQS[`${serviceSlug}-${citySlug}`] || CITY_FAQS.default);
+  const local = CITY_CONTENT[citySlug];
+  const faqs = local ? [...local.faqs, ...baseFaqs] : baseFaqs;
   // Sort server-rendered products so pinned items appear first (same order as client grid)
   const sortedInitial = initialProducts ? sortProductsFeatured(initialProducts, citySlug, cat) : undefined;
   const pageUrl = `${DOMAIN}/${serviceSlug}-${citySlug}`;
@@ -239,6 +242,41 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
         {/* Interactive grid: sorting, filtering, city prices */}
         <ProductGrid cat={cat} showFilters={true} initialProducts={sortedInitial} />
       </section>
+
+      {/* Local details — unique per city (areas, venues, nearby cities) */}
+      {local && (
+        <section className="py-10 bg-white">
+          <div className="max-w-4xl mx-auto px-4">
+            <h2 className="text-2xl font-extrabold text-gray-800 mb-3">{serviceName} in {cityName}: what to know</h2>
+            <p className="text-gray-600 leading-relaxed mb-6">{local.intro}</p>
+            <h3 className="font-bold text-gray-800 mb-2">Areas we set up in {cityName}</h3>
+            <div className="flex flex-wrap gap-2 mb-6">
+              {local.areas.map(a => (
+                <span key={a} className="bg-orange-50 border border-orange-100 text-gray-700 rounded-full px-3 py-1 text-sm">{a}</span>
+              ))}
+            </div>
+            <div className="grid md:grid-cols-3 gap-4 mb-6">
+              {local.venues.map(v => (
+                <div key={v.title} className="border border-gray-100 rounded-2xl p-4">
+                  <div className="font-bold text-gray-800 text-sm mb-1">{v.title}</div>
+                  <p className="text-xs text-gray-500 leading-relaxed">{v.text}</p>
+                </div>
+              ))}
+            </div>
+            {local.nearby.length > 0 && (
+              <p className="text-sm text-gray-600">
+                Also available nearby:{' '}
+                {local.nearby.map((n, i) => (
+                  <span key={n.slug}>
+                    <Link href={`/${serviceSlug}-${n.slug}`} className="text-orange-600 font-semibold hover:underline">{serviceName} in {n.name}</Link>
+                    {i < local.nearby.length - 1 ? ' · ' : ''}
+                  </span>
+                ))}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* FAQ — great for SEO */}
       <section className="py-10 bg-gray-50">
