@@ -52,7 +52,7 @@ const STATS = [
   { val: '14+', label: 'Cities', icon: '📍' },
   { val: '365', label: 'Days/Year', icon: '📅' },
   { val: '2 min', label: 'WhatsApp Booking', icon: '💬' },
-  { val: '₹999', label: 'Packages From', icon: '🎉' },
+  { val: '₹1,499', label: 'Packages From', icon: '🎉' },
 ];
 
 const WHY = [

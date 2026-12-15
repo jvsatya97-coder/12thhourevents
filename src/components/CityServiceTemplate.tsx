@@ -15,7 +15,7 @@ interface Props {
 
 const ACTIVITIES_FAQS = [
   { q: 'What kids activities do you offer?', a: 'We offer magicians, face painters, tattoo artists, balloon modelers, caricature artists, craft activity hosts and kids party entertainers. All performers are professional, experienced with children and punctual.' },
-  { q: 'How much do kids activities cost?', a: 'Packages start from ₹999. Prices vary by activity type and duration. All prices are inclusive — no hidden charges. WhatsApp us for a free quote!' },
+  { q: 'How much do kids activities cost?', a: 'Packages start from ₹1,499. Prices vary by activity type and duration. All prices are inclusive — no hidden charges. WhatsApp us for a free quote!' },
   { q: 'Can I book a magician for a birthday party same day?', a: 'Yes! Same-day bookings are available subject to slot availability. WhatsApp us and we confirm within minutes.' },
   { q: 'Are your performers safe for young children?', a: 'Absolutely. All our performers are verified professionals experienced with children aged 2–15. Face paints and tattoo inks are 100% skin-safe and non-toxic.' },
   { q: 'Can I book multiple activities together?', a: 'Yes! You can combine magician + face painting + balloon modeling for a full entertainment package. WhatsApp us and we will customise a package for your event.' },
@@ -26,7 +26,7 @@ const ACTIVITIES_FAQS = [
 // City pages with these slugs get richer, intent-matched FAQs instead of the generic default.
 const SERVICE_FAQS: Record<string, { q: string; a: string }[]> = {
   'anniversary-decoration': [
-    { q: 'How much does anniversary decoration cost?', a: 'Anniversary decoration starts from ₹999. We have packages from simple balloon setups to premium rose petal + fairy light + candle setups for all budgets.' },
+    { q: 'How much does anniversary decoration cost?', a: 'Anniversary decoration starts from ₹1,499. We have packages from simple balloon setups to premium rose petal + fairy light + candle setups for all budgets.' },
     { q: 'Can you do a surprise anniversary decoration?', a: 'Yes! We specialise in surprise setups. Coordinate with us secretly and we will set up while your partner is away — then invite them in.' },
     { q: 'Do you set up at hotels for anniversaries?', a: 'Yes, we coordinate with hotels directly and set up your anniversary decoration before you arrive.' },
     { q: 'Can I book same-day anniversary decoration?', a: 'Yes! Same-day setups are available. WhatsApp us and we confirm availability within minutes.' },
@@ -34,7 +34,7 @@ const SERVICE_FAQS: Record<string, { q: string; a: string }[]> = {
     { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us your venue and date → Confirm payment → We arrive and set up. Done in under 10 minutes.' },
   ],
   'birthday-decoration': [
-    { q: 'How much does birthday decoration cost?', a: 'Birthday decoration starts from ₹999. We have packages from simple balloon setups to full theme decorations for all budgets.' },
+    { q: 'How much does birthday decoration cost?', a: 'Birthday decoration starts from ₹1,499. We have packages from simple balloon setups to full theme decorations for all budgets.' },
     { q: 'Can I book same-day birthday decoration?', a: 'Yes! Same-day birthday decoration setups are available. WhatsApp us and we confirm availability in minutes.' },
     { q: 'What is included in birthday decoration?', a: 'Packages typically include balloons, banners, foil balloons, LED fairy lights and more. Each listing shows exact inclusions.' },
     { q: 'Do you set up at home?', a: 'Yes, we set up at homes, hotels, banquet halls and offices anywhere in our service cities.' },
@@ -42,7 +42,7 @@ const SERVICE_FAQS: Record<string, { q: string; a: string }[]> = {
     { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us your preferred package and date → Confirm payment → We set up at your venue. Done in under 10 minutes.' },
   ],
   'baby-shower': [
-    { q: 'How much does baby shower decoration cost?', a: 'Baby shower decoration starts from ₹999. We have packages for gender reveal themes, floral setups and balloon arrangements for all budgets.' },
+    { q: 'How much does baby shower decoration cost?', a: 'Baby shower decoration starts from ₹1,499. We have packages for gender reveal themes, floral setups and balloon arrangements for all budgets.' },
     { q: 'Do you do gender reveal setups?', a: 'Yes! We offer gender reveal themes with blue/pink balloon bursts, smoke cannons and floral setups. WhatsApp us for custom options.' },
     { q: 'Can I book same-day baby shower decoration?', a: 'Yes, same-day setups are available subject to slot availability. WhatsApp us and we confirm within minutes.' },
     { q: 'What is included in baby shower decoration?', a: 'Packages include balloon setups, floral arrangements, themed banners, fairy lights and gender-specific décor. See each listing for exact items.' },
@@ -50,7 +50,7 @@ const SERVICE_FAQS: Record<string, { q: string; a: string }[]> = {
     { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us your venue and date → Confirm payment → We set up before the event. Done in under 10 minutes.' },
   ],
   'bachelorette-party': [
-    { q: 'How much does bachelorette party decoration cost?', a: 'Bachelorette party decoration starts from ₹999. We have packages from fun balloon setups to premium neon sign + floral setups.' },
+    { q: 'How much does bachelorette party decoration cost?', a: 'Bachelorette party decoration starts from ₹1,499. We have packages from fun balloon setups to premium neon sign + floral setups.' },
     { q: 'Do you have bride-to-be themes?', a: 'Yes! Our bachelorette packages include bride-to-be banners, neon signs, balloon arches, floral setups, and pink & gold themes.' },
     { q: 'Can I book same-day bachelorette decoration?', a: 'Yes, same-day setups are available. WhatsApp us and we confirm in minutes.' },
     { q: 'Do you set up at home and hotel rooms?', a: 'Yes, we set up at homes, hotel rooms, farmhouses and any party venue in our service cities.' },
@@ -61,7 +61,7 @@ const SERVICE_FAQS: Record<string, { q: string; a: string }[]> = {
 
 const CITY_FAQS: Record<string, { q: string; a: string }[]> = {
   default: [
-    { q: 'How much does decoration cost?', a: 'Packages start from ₹999. Prices vary by package and city. All prices shown are inclusive of setup charges — no hidden fees.' },
+    { q: 'How much does decoration cost?', a: 'Packages start from ₹1,499. Prices vary by package and city. All prices shown are inclusive of setup charges — no hidden fees.' },
     { q: 'Can I book same-day decoration?', a: 'Yes! We offer same-day setup subject to slot availability. WhatsApp us and we confirm within minutes.' },
     { q: 'Do you set up at home?', a: 'Yes, we set up at homes, hotels, banquet halls, offices and any venue across all our service cities.' },
     { q: 'What is the booking process?', a: 'Browse packages → WhatsApp us your preferred package and date → Confirm payment → We set up at your venue. Done in under 10 minutes.' },
@@ -98,7 +98,7 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
     "telephone": "+918073552837",
     "description": `Professional ${serviceName.toLowerCase()} services in ${cityName}. Same-day setup available, transparent pricing, WhatsApp booking.`,
     "areaServed": { "@type": "City", "name": cityName },
-    "priceRange": "₹999 - ₹25000",
+    "priceRange": "₹1499 - ₹25000",
     "openingHoursSpecification": {
       "@type": "OpeningHoursSpecification",
       "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
@@ -162,7 +162,7 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
             <p className="text-gray-200 text-lg mb-2 drop-shadow">
               Magicians, face painters, tattoo artists &amp; balloon modelers in {cityName} — book for your kid&apos;s birthday party!
             </p>
-            <p className="text-yellow-300 text-sm font-semibold mb-6">⚡ Packages from ₹999 · Same-day setup · WhatsApp booking</p>
+            <p className="text-yellow-300 text-sm font-semibold mb-6">⚡ Packages from ₹1,499 · Same-day setup · WhatsApp booking</p>
             <div className="flex flex-wrap gap-2 justify-center mb-6">
               {['🎩 Magician', '🎨 Face Painting', '🖊️ Tattoos', '🎈 Balloon Modeling', '🖼️ Caricature', '✂️ Craft'].map(a => (
                 <span key={a} className="bg-white/20 border border-white/30 rounded-full px-3 py-1 text-sm font-medium backdrop-blur-sm">{a}</span>
@@ -193,7 +193,7 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
             <p className="text-gray-300 text-lg mb-2">
               Premium {serviceName.toLowerCase()} in {cityName} — same-day setup, transparent pricing, WhatsApp booking!
             </p>
-            <p className="text-orange-300 text-sm font-semibold mb-6">⚡ Packages from ₹999 · Same-day setup · WhatsApp booking</p>
+            <p className="text-orange-300 text-sm font-semibold mb-6">⚡ Packages from ₹1,499 · Same-day setup · WhatsApp booking</p>
             <a
               href="https://wa.me/918073552837"
               target="_blank" rel="noopener noreferrer" className="btn-pink px-8 py-3">

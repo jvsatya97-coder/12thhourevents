@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 const FAQS = [
-  { q: 'How much does birthday decoration cost in Delhi?', a: 'Birthday decoration starts from ₹999 in Delhi NCR. We have packages for all budgets — basic balloon setups to premium theme decorations.' },
+  { q: 'How much does birthday decoration cost in Delhi?', a: 'Birthday decoration starts from ₹1,499 in Delhi NCR. We have packages for all budgets — basic balloon setups to premium theme decorations.' },
   { q: 'Can I book same-day birthday decoration?', a: 'Yes! We offer same-day birthday decoration setups across Delhi NCR. WhatsApp us and we will confirm availability.' },
   { q: 'What is included in birthday decoration?', a: 'Our packages typically include balloons, banners, foil balloons, LED lights, and more. Each package listing shows exact inclusions.' },
   { q: 'Do you set up at home?', a: 'Yes, we set up birthday decorations at home, hotels, banquet halls, and offices anywhere in Delhi NCR.' },

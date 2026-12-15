@@ -117,7 +117,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           "image": ["https://12thhourevents.in/og-image.jpg", "https://12thhourevents.in/logo.png"],
           "url": "https://12thhourevents.in",
           "telephone": "+918073552837",
-          "priceRange": "₹999 - ₹25000",
+          "priceRange": "₹1499 - ₹25000",
           "description": "Professional party decoration company in India. Birthday, anniversary, theme, room, baby shower decorations. Same-day setup available across India.",
           "address": {
             "@type": "PostalAddress",

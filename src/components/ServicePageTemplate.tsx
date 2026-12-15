@@ -91,7 +91,7 @@ export default function ServicePageTemplate({ cat, name, emoji, slug, desc, faqs
     "provider": { "@type": "Organization", "name": "12th Hour Events", "url": "https://12thhourevents.in" },
     "areaServed": { "@type": "Country", "name": "India" },
     "description": desc,
-    "offers": { "@type": "AggregateOffer", "priceCurrency": "INR", "lowPrice": "999", "highPrice": "25000" }
+    "offers": { "@type": "AggregateOffer", "priceCurrency": "INR", "lowPrice": "1499", "highPrice": "25000" }
   };
 
   return (
