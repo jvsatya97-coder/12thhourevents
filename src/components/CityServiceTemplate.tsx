@@ -255,7 +255,7 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
                 <span key={a} className="bg-orange-50 border border-orange-100 text-gray-700 rounded-full px-3 py-1 text-sm">{a}</span>
               ))}
             </div>
-            <div className="grid md:grid-cols-3 gap-4 mb-6">
+            <div className={`grid gap-4 mb-6 ${local.venues.length > 3 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'}`}>
               {local.venues.map(v => (
                 <div key={v.title} className="border border-gray-100 rounded-2xl p-4">
                   <div className="font-bold text-gray-800 text-sm mb-1">{v.title}</div>
