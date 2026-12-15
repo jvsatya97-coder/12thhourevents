@@ -37,14 +37,12 @@ export const CITY_CONTENT: Record<string, CityContent> = {
     venues: [
       { title: 'Apartment clubhouses and party halls', text: 'Most gated communities need vendor entry approval. Send us your community name and block and we will plan the timing with you.' },
       { title: 'Villas, homes and terraces', text: 'Backdrops, balloon arches and light setups fitted to the space you have.' },
-      { title: 'Banquet halls and hotels', text: 'Stage backdrops, entrance decor and table styling. Share the hall booking time and the venue\'s decoration rules so setup is ready before guests arrive.' },
-      { title: 'Cafes, restaurants and rooftops', text: 'Smaller, tidy setups that follow the venue\'s access hours. Tell us if the cafe allows balloons, banners or fairy lights.' },
+      { title: 'Cafes, restaurants and rooftops', text: 'Smaller, tidy setups that follow the venue\'s access hours.' },
     ],
     nearby: [],
     faqs: [
       { q: 'Which areas of Bangalore do you cover?', a: 'We set up across Bangalore, including Whitefield, Koramangala, HSR Layout, Indiranagar, Marathahalli, Bellandur, Sarjapur Road, Electronic City, JP Nagar and Jayanagar. WhatsApp your area and we confirm.' },
       { q: 'Can you decorate inside apartment clubhouses and gated communities?', a: 'Yes. Many communities need approval for outside vendors, so share your community name, block and the society\'s timing rules and we arrange entry in advance.' },
-      { q: 'Do you decorate at banquet halls, hotels and cafes in Bangalore?', a: 'Yes. For banquet halls and hotels, share the hall booking time and the venue\'s decoration rules. For cafes and restaurants, tell us the cafe name and its access hours, since many allow only a short setup window, and we plan a tidy setup that fits it.' },
       { q: 'Should I book early for weekend parties in Bangalore?', a: 'Weekend slots fill faster, so booking a few days ahead gives you the most choice. Same-day setups are possible when a slot is free; WhatsApp us to check.' },
     ],
   },
