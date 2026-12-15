@@ -72,27 +72,12 @@ export default function PremiumTestimonials() {
             <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 leading-tight">
               Loved by{' '}
               <span style={{ background: 'linear-gradient(135deg, #ff9800, #ff6b00)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-                5000+
+                Happy
               </span>{' '}
               Families
             </h2>
           </div>
 
-          {/* Google Rating badge */}
-          <div className="flex-shrink-0 inline-flex items-center gap-4 bg-white border border-orange-200 rounded-2xl px-5 py-4 shadow-sm">
-            {/* Google G icon */}
-            <div className="w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-lg flex-shrink-0"
-              style={{ background: 'conic-gradient(#4285f4 0deg 90deg, #34a853 90deg 180deg, #fbbc05 180deg 270deg, #ea4335 270deg 360deg)' }}>
-              <span className="text-white text-xs font-black">G</span>
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="text-2xl font-extrabold text-gray-900">4.9</span>
-                <div className="text-yellow-400 text-sm leading-none">★★★★★</div>
-              </div>
-              <div className="text-xs text-gray-500">5,000+ Google reviews</div>
-            </div>
-          </div>
         </div>
 
         {/* Cards — horizontal scroll */}
@@ -160,7 +145,7 @@ export default function PremiumTestimonials() {
             className="inline-flex items-center gap-2.5 font-bold text-sm px-7 py-3.5 rounded-full text-white transition hover:opacity-90"
             style={{ background: 'linear-gradient(135deg, #ff6b00, #ff9800)', boxShadow: '0 8px 24px rgba(255,107,0,0.3)' }}
           >
-            💬 Join 5000+ Happy Families → Book on WhatsApp
+            💬 Book Your Celebration on WhatsApp
           </a>
         </div>
       </div>

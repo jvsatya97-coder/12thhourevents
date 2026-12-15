@@ -65,7 +65,7 @@ const THEMES = [
 
 const TRUST = [
   { emoji: '⚡', label: 'Same-Day Setup' },
-  { emoji: '✅', label: '5000+ Events Done' },
+  { emoji: '📍', label: '14 Cities Served' },
   { emoji: '💰', label: 'No Hidden Charges' },
   { emoji: '📸', label: 'Photo-Ready Setups' },
   { emoji: '🛡️', label: '100% Satisfaction' },

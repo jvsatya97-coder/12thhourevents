@@ -16,7 +16,7 @@ interface Props {
 
 const TRUST = [
   { emoji: '⚡', label: 'Same-Day Setup' },
-  { emoji: '✅', label: '5000+ Events Done' },
+  { emoji: '📍', label: '14 Cities Served' },
   { emoji: '💰', label: 'No Hidden Charges' },
   { emoji: '📸', label: 'Photo-Ready Setups' },
   { emoji: '🛡️', label: '100% Satisfaction' },
@@ -45,7 +45,7 @@ const DEFAULT_REVIEWS = [
 
 export function generateServiceMetadata(p: Props): Metadata {
   const title = `${p.name} in India | 12th Hour Events — Same-Day Setup`;
-  const description = `Best ${p.name.toLowerCase()} in India ✓ Same-day setup ✓ 5000+ events done ✓ Transparent pricing ✓ WhatsApp booking in 2 mins. 12th Hour Events.`;
+  const description = `Best ${p.name.toLowerCase()} in India ✓ Same-day setup ✓ Transparent pricing ✓ WhatsApp booking in 2 mins. 12th Hour Events.`;
   return {
     title,
     description,

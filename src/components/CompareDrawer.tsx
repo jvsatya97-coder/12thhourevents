@@ -106,7 +106,7 @@ export default function CompareDrawer() {
                           val = o && o !== getPrice(p, city) ? <span className="text-gray-400 line-through">{o}</span> : '—';
                         }
                         else if (row.key === 'disc') val = p.disc > 0 ? <span className="bg-red-100 text-red-600 text-xs font-bold px-2 py-0.5 rounded-full">{p.disc}% OFF</span> : '—';
-                        else if (row.key === 'rating') val = <span className="text-orange-500">★★★★★ 4.9</span>;
+                        else if (row.key === 'rating') val = '—';
                         else if (row.key === 'cat') val = <span className="capitalize text-gray-600">{p.cat?.replace(/-/g,' ')}</span>;
                         else if (row.key === 'incs') val = p.incs.length > 0
                           ? <ul className="space-y-0.5">{p.incs.slice(0,3).map((inc,i) => <li key={i} className="text-[11px] text-gray-600">{inc}</li>)}{p.incs.length > 3 && <li className="text-[11px] text-gray-400">+{p.incs.length - 3} more</li>}</ul>

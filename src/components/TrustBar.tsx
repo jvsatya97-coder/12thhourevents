@@ -11,7 +11,7 @@ const PARTNERS = [
   { name: 'Treebo Hotels',      emoji: '🌳', type: 'partner' },
   { name: 'FabHotels',          emoji: '🌟', type: 'partner' },
   { name: 'As seen on Instagram', emoji: '📸', type: 'press' },
-  { name: '5000+ Setups Done',  emoji: '🎉', type: 'stat' },
+  { name: '14 Cities Served',  emoji: '📍', type: 'stat' },
   { name: 'Pan India',          emoji: '🇮🇳', type: 'stat' },
   { name: 'Same-Day Available', emoji: '⚡', type: 'stat' },
   { name: 'Taj Hotels',         emoji: '🏨', type: 'partner' },
@@ -21,7 +21,7 @@ const PARTNERS = [
   { name: 'Treebo Hotels',      emoji: '🌳', type: 'partner' },
   { name: 'FabHotels',          emoji: '🌟', type: 'partner' },
   { name: 'As seen on Instagram', emoji: '📸', type: 'press' },
-  { name: '5000+ Setups Done',  emoji: '🎉', type: 'stat' },
+  { name: '14 Cities Served',  emoji: '📍', type: 'stat' },
   { name: 'Pan India',          emoji: '🇮🇳', type: 'stat' },
   { name: 'Same-Day Available', emoji: '⚡', type: 'stat' },
 ];

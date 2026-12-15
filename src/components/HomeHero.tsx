@@ -115,8 +115,8 @@ export default function HomeHero() {
 
         {/* Trust strip */}
         <div className="flex flex-wrap justify-center gap-3 md:gap-6 text-sm text-white/80">
-          <span className="flex items-center gap-1.5"><span className="text-orange-400">✅</span> 5000+ Events Done</span>
-          <span className="flex items-center gap-1.5"><span className="text-yellow-400">⭐</span> 4.9 Star Rating</span>
+          <span className="flex items-center gap-1.5"><span className="text-orange-400">📍</span> 14 Cities</span>
+          <span className="flex items-center gap-1.5"><span className="text-yellow-400">💬</span> WhatsApp Booking</span>
           <span className="flex items-center gap-1.5"><span className="text-orange-400">⚡</span> Same Day Available</span>
           <span className="flex items-center gap-1.5"><span className="text-amber-400">🌍</span> Pan India</span>
         </div>

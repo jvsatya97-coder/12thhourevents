@@ -361,9 +361,6 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
 
           {/* Rating row */}
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-orange-400 text-sm">★★★★★</span>
-            <span className="text-sm font-semibold text-gray-700">4.9</span>
-            <span className="text-sm text-gray-400">(500+ bookings)</span>
             <span className="ml-auto">
               <ShareButton title={product.name} text={`Check out this party decoration package: ${product.name}`} />
             </span>

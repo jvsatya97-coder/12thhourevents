@@ -37,7 +37,7 @@ function ResultCard({ p, city, onBook, onClose }: {
             <span className="text-[10px] bg-red-100 text-red-600 font-bold px-1.5 py-0.5 rounded-full">{p.disc}% OFF</span>
           )}
         </div>
-        <div className="text-[10px] text-orange-400 mt-0.5">★★★★★ 4.9 · {p.sub || p.cat}</div>
+        <div className="text-[10px] text-orange-400 mt-0.5">{p.sub || p.cat}</div>
       </div>
       {/* Actions */}
       <div className="flex flex-col gap-1.5 flex-shrink-0">

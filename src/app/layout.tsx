@@ -17,7 +17,7 @@ import UtmCapture from '@/components/UtmCapture';
 
 export const metadata: Metadata = {
   title: '12th Hour Events | #1 Party & Birthday Decoration — Pan India',
-  description: 'India\'s top party decorators. Birthday, anniversary, theme, baby shower, room decorations. Same-day setup. 5000+ happy customers. Book in 2 mins!',
+  description: 'India\'s top party decorators. Birthday, anniversary, theme, baby shower, room decorations. Same-day setup. Book in 2 mins on WhatsApp!',
   keywords: 'birthday decoration, birthday decoration near me, party decorator near me, anniversary decoration, room decoration, baby shower decoration, theme decoration, birthday decoration delhi, birthday decoration bangalore, birthday decoration mumbai, birthday decoration hyderabad, birthday decoration pune, party decoration india',
   metadataBase: new URL('https://12thhourevents.in'),
   alternates: {
@@ -29,13 +29,13 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: 'https://12thhourevents.in',
     title: '12th Hour Events | #1 Party & Birthday Decoration — Pan India',
-    description: 'India\'s top party decorators. Birthday, anniversary, theme, baby shower, room decorations. Same-day setup. 5000+ happy customers. Book in 2 mins!',
+    description: 'India\'s top party decorators. Birthday, anniversary, theme, baby shower, room decorations. Same-day setup. Book in 2 mins on WhatsApp!',
     images: [{ url: 'https://12thhourevents.in/og-image.jpg', width: 1200, height: 630, alt: '12th Hour Events — Party & Birthday Decoration across India' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: '12th Hour Events — #1 Party & Birthday Decoration India',
-    description: 'Same-day party decorations across India. 5000+ happy customers. Book on WhatsApp in 2 mins!',
+    description: 'Same-day party decorations across India. Book on WhatsApp in 2 mins!',
     images: ['https://12thhourevents.in/og-image.jpg'],
   },
   robots: {

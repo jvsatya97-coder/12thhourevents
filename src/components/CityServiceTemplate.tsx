@@ -96,7 +96,7 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
     "@id": pageUrl,
     "url": pageUrl,
     "telephone": "+918073552837",
-    "description": `Professional ${serviceName.toLowerCase()} services in ${cityName}. Same-day setup available, transparent pricing, 5000+ happy customers.`,
+    "description": `Professional ${serviceName.toLowerCase()} services in ${cityName}. Same-day setup available, transparent pricing, WhatsApp booking.`,
     "areaServed": { "@type": "City", "name": cityName },
     "priceRange": "₹999 - ₹25000",
     "openingHoursSpecification": {
@@ -162,7 +162,7 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
             <p className="text-gray-200 text-lg mb-2 drop-shadow">
               Magicians, face painters, tattoo artists &amp; balloon modelers in {cityName} — book for your kid&apos;s birthday party!
             </p>
-            <p className="text-yellow-300 text-sm font-semibold mb-6">⚡ Packages from ₹999 · 5000+ events done · 4.9★ rated</p>
+            <p className="text-yellow-300 text-sm font-semibold mb-6">⚡ Packages from ₹999 · Same-day setup · WhatsApp booking</p>
             <div className="flex flex-wrap gap-2 justify-center mb-6">
               {['🎩 Magician', '🎨 Face Painting', '🖊️ Tattoos', '🎈 Balloon Modeling', '🖼️ Caricature', '✂️ Craft'].map(a => (
                 <span key={a} className="bg-white/20 border border-white/30 rounded-full px-3 py-1 text-sm font-medium backdrop-blur-sm">{a}</span>
@@ -193,7 +193,7 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
             <p className="text-gray-300 text-lg mb-2">
               Premium {serviceName.toLowerCase()} in {cityName} — same-day setup, transparent pricing, WhatsApp booking!
             </p>
-            <p className="text-orange-300 text-sm font-semibold mb-6">⚡ Packages from ₹999 · 5000+ events done · 4.9★ rated</p>
+            <p className="text-orange-300 text-sm font-semibold mb-6">⚡ Packages from ₹999 · Same-day setup · WhatsApp booking</p>
             <a
               href="https://wa.me/918073552837"
               target="_blank" rel="noopener noreferrer" className="btn-pink px-8 py-3">

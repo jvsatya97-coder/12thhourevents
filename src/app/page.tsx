@@ -22,12 +22,12 @@ import MidnightSetup from '@/components/MidnightSetup';
 
 export const metadata: Metadata = {
   title: '12th Hour Events | Party & Birthday Decoration Service — Pan India',
-  description: 'Book professional party decorators near you. Birthday, anniversary, theme, room & surprise setups. Same-day available. Quick WhatsApp booking. 5000+ happy customers.',
+  description: 'Book professional party decorators near you. Birthday, anniversary, theme, room & surprise setups. Same-day available. Quick WhatsApp booking.',
   keywords: 'party decoration, birthday decoration, anniversary decoration, room decoration, party decorator near me',
   alternates: { canonical: 'https://12thhourevents.in' },
   openGraph: {
     title: '12th Hour Events — Premium Party Decoration Service',
-    description: 'Same-day party decorations across India. 5000+ happy customers. Book in 2 minutes on WhatsApp!',
+    description: 'Same-day party decorations across India. Book in 2 minutes on WhatsApp!',
     type: 'website',
     url: 'https://12thhourevents.in',
   },
@@ -49,16 +49,16 @@ const REVIEWS = [
 ];
 
 const STATS = [
-  { val: '5000+', label: 'Happy Events', icon: '🎉' },
-  { val: '4.9★', label: 'Google Rating', icon: '⭐' },
   { val: '14+', label: 'Cities', icon: '📍' },
   { val: '365', label: 'Days/Year', icon: '📅' },
+  { val: '2 min', label: 'WhatsApp Booking', icon: '💬' },
+  { val: '₹999', label: 'Packages From', icon: '🎉' },
 ];
 
 const WHY = [
   { emoji: '⚡', title: 'Same-Day Setup', desc: 'Book today, celebrate today. No waiting, ever.' },
   { emoji: '💰', title: 'Transparent Pricing', desc: 'City-specific rates. Zero hidden charges, guaranteed.' },
-  { emoji: '⭐', title: '5000+ Happy Clients', desc: 'Trusted across Delhi NCR and pan India.' },
+  { emoji: '📍', title: '14 Cities', desc: 'Delhi NCR, Bangalore, Mumbai and more.' },
   { emoji: '📸', title: 'Photo-Ready Setups', desc: 'Every setup looks stunning in photos & reels.' },
   { emoji: '🎨', title: 'Custom Themes', desc: 'Personalised to your exact vision and budget.' },
   { emoji: '📞', title: 'WhatsApp Booking', desc: 'Book in 2 minutes. No app download needed.' },
@@ -393,40 +393,13 @@ export default async function Home() {
                 💬 Customer Stories
               </div>
               <h2 className="text-3xl md:text-5xl font-extrabold text-gray-900 leading-tight">
-                5000+ Celebrations,<br />
+                Real Celebrations,<br />
                 <span style={{ background: 'linear-gradient(135deg, #ff9800, #ff6b00)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
-                  5000+ Smiles
+                  Real Smiles
                 </span>
               </h2>
             </div>
 
-            {/* Google rating block */}
-            <div className="flex-shrink-0 rounded-2xl border border-orange-200 bg-white shadow-sm p-5 flex items-center gap-4 md:min-w-[220px]">
-              <div className="flex flex-col items-center">
-                <svg width="28" height="28" viewBox="0 0 48 48" className="mb-1" aria-label="Google">
-                  <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.3 9 3.4l6.8-6.8C35.7 2.3 30.3 0 24 0 14.9 0 7.1 5.4 3.3 13.2l7.9 6.1C13.1 13.3 18.1 9.5 24 9.5z"/>
-                  <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17z"/>
-                  <path fill="#FBBC05" d="M11.2 28.8A14.6 14.6 0 0 1 9.5 24c0-1.7.3-3.3.8-4.8L2.4 13.2A23.9 23.9 0 0 0 0 24c0 3.8.9 7.4 2.4 10.6l8.8-5.8z"/>
-                  <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.5-4.9 2.4-8.4 2.4-5.9 0-10.9-3.9-12.7-9.2L3.3 35.5C7.1 42.6 14.9 48 24 48z"/>
-                </svg>
-                <div className="text-3xl font-black text-gray-900 leading-none">4.9</div>
-                <div className="text-yellow-400 text-sm mt-0.5">★★★★★</div>
-              </div>
-              <div className="flex flex-col gap-1">
-                <div className="text-gray-800 font-semibold text-sm">Google Reviews</div>
-                <div className="text-gray-500 text-xs">5,000+ verified ratings</div>
-                <div className="mt-1 flex flex-col gap-1">
-                  {[5, 4, 3].map(s => (
-                    <div key={s} className="flex items-center gap-1.5">
-                      <span className="text-[10px] text-gray-600 w-3">{s}</span>
-                      <div className="w-20 bg-orange-100 rounded-full h-1">
-                        <div className="h-1 rounded-full bg-yellow-400" style={{ width: s === 5 ? '90%' : s === 4 ? '7%' : '3%' }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Review cards — premium scrolling */}
@@ -482,7 +455,7 @@ export default async function Home() {
               className="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white transition hover:opacity-90"
               style={{ background: 'linear-gradient(135deg, #ff6b00, #ff3c78)', boxShadow: '0 8px 24px rgba(255,107,0,0.3)' }}
             >
-              📲 Join 5000+ Happy Customers →
+              📲 Book Your Celebration →
             </a>
           </div>
         </div>

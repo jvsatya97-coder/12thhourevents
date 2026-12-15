@@ -7,24 +7,11 @@ import { useCompare } from '@/context/CompareContext';
 import WishlistButton from '@/components/WishlistButton';
 import BookingModal from '@/components/BookingModal';
 
-// Deterministic "review" count and rating based on product id
-function pseudoRating(id: string) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffffffff;
-  const reviews = 12 + (Math.abs(h) % 89);   // 12–100
-  const rating = (4.7 + (Math.abs(h >> 4) % 3) * 0.1).toFixed(1); // 4.7–4.9
-  // Show urgency on ~30% of cards (those where hash mod 10 < 3)
-  const showUrgency = (Math.abs(h >> 8) % 10) < 3;
-  const slots = 1 + (Math.abs(h >> 12) % 4); // 1–4 slots
-  return { reviews, rating, showUrgency, slots };
-}
-
 export default function ProductCard({ p, priority }: { p: Product; priority?: boolean }) {
   const { city, cityName } = useCity();
   const { add: compareAdd, has: compareHas, items: compareItems } = useCompare();
   const price = getPrice(p, city);
   const orig = getOrig(p, city);
-  const { reviews, rating, showUrgency, slots } = pseudoRating(p.id);
   const [imgSrc, setImgSrc] = useState(toThumbUrl(p.img));
   const [fallbackIdx, setFallbackIdx] = useState(0);
   const [imgError, setImgError] = useState(false);
@@ -99,24 +86,11 @@ export default function ProductCard({ p, priority }: { p: Product; priority?: bo
               📷 {p.imgs.length}
             </div>
           )}
-          {/* Urgency badge */}
-          {showUrgency && (
-            <div className="absolute top-2 right-2 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full animate-pulse">
-              🔥 {slots} left
-            </div>
-          )}
         </div>
 
         {/* Content — name + rating + price */}
         <div className="p-3 md:p-4 pb-2">
           <h3 className="font-semibold text-gray-800 text-sm leading-tight mb-1.5 line-clamp-2">{p.name}</h3>
-
-          {/* Star rating row */}
-          <div className="flex items-center gap-1 mb-2">
-            <span className="text-orange-400 text-xs">{'★'.repeat(5)}</span>
-            <span className="text-xs font-semibold text-gray-700">{rating}</span>
-            <span className="text-xs text-gray-400">({reviews})</span>
-          </div>
 
           {/* Price row */}
           <div className="flex items-center gap-2">

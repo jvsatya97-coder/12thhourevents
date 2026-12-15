@@ -103,7 +103,7 @@ export default function ServiceHero({ name, emoji, desc, bgImage }: Props) {
           {/* Trust pills */}
           <div className="flex flex-wrap justify-center gap-3 text-xs text-white/80">
             <span className="bg-white/10 backdrop-blur rounded-full px-3 py-1">✅ Same-Day Available</span>
-            <span className="bg-white/10 backdrop-blur rounded-full px-3 py-1">⭐ 4.9 Rated · 5000+ Events</span>
+            <span className="bg-white/10 backdrop-blur rounded-full px-3 py-1">📍 14 Cities</span>
             <span className="bg-white/10 backdrop-blur rounded-full px-3 py-1">💰 No Hidden Charges</span>
           </div>
         </div>
