@@ -13,6 +13,10 @@ export async function generateStaticParams() {
   return [];
 }
 
+// The page body loads its data in the browser, so the server must never hang on a slow product sheet:
+// give up after a few seconds (generic title/no schema) instead of leaving visitors and Googlebot waiting or hitting a 5xx.
+const SERVER_FETCH_TIMEOUT_MS = 4000;
+
 interface PageProps {
   params: Promise<{ city: string; id: string }>;
 }
@@ -23,7 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const cityName = CITIES.find(c => c.slug === city)?.name || city;
 
   try {
-    const products = await fetchProducts();
+    const products = await fetchProducts(SERVER_FETCH_TIMEOUT_MS);
     const product = products.find(p => p.id === id)
       || products.find(p => p.id === decodedId)
       || products.find(p => p.id.toLowerCase().trim() === decodedId.toLowerCase().trim());
@@ -80,7 +84,7 @@ export default async function ProductCityPage({ params }: PageProps) {
   const cityName = CITIES.find(c => c.slug === city)?.name || city;
 
   try {
-    const products = await fetchProducts();
+    const products = await fetchProducts(SERVER_FETCH_TIMEOUT_MS);
     const decodedId = (() => { try { return decodeURIComponent(id); } catch { return id; } })();
     const product = products.find(p => p.id === id)
       || products.find(p => p.id === decodedId)

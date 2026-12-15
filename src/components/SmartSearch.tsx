@@ -70,12 +70,20 @@ export default function SmartSearch({ placeholder = 'Search birthday, balloons, 
   const search = useCallback((q: string) => {
     if (!q.trim() || q.length < 2) { setResults([]); setOpen(!!q); return; }
     setLoading(true);
+    // Same package can be in the sheet more than once (same id or same name+photo): show it once
+    const seen = new Set<string>();
     const scored = allProducts
       .map(p => ({ p, s: score(p, q) }))
       .filter(x => x.s > 0)
       .sort((a, b) => b.s - a.s)
-      .slice(0, 6)
-      .map(x => x.p);
+      .map(x => x.p)
+      .filter(p => {
+        const keys = [`id:${p.id}`, `nm:${p.name.toLowerCase().trim()}|${p.img || ''}`];
+        if (keys.some(k => seen.has(k))) return false;
+        keys.forEach(k => seen.add(k));
+        return true;
+      })
+      .slice(0, 6);
     setResults(scored);
     setOpen(true);
     setLoading(false);
@@ -94,7 +102,8 @@ export default function SmartSearch({ placeholder = 'Search birthday, balloons, 
   };
 
   const goProduct = (id: string) => {
-    router.push(`/product/${encodeURIComponent(id)}`);
+    // Go straight to the city page (skips the /product/:id -> /product/<city>/:id redirect hop)
+    router.push(`/product/${city}/${encodeURIComponent(id)}`);
     setOpen(false);
     onClose?.();
   };

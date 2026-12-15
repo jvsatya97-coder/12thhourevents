@@ -155,11 +155,12 @@ function parseProducts(raw: Record<string, string>[]): Product[] {
 // ── Server-side fetch (called from Server Components / generateMetadata) ─────
 // Uses Next.js fetch cache: revalidates every 5 minutes so products stay fresh
 // without hammering the Google Sheets API on every request.
-export async function fetchProductsServer(): Promise<Product[]> {
+export async function fetchProductsServer(timeoutMs = 20000): Promise<Product[]> {
   try {
     const res = await fetch(SHEET_URL, {
       next: { revalidate: 300 }, // Next.js ISR: cache 5 minutes server-side
       headers: { 'Accept': 'application/json', 'User-Agent': '12HEServer/1.0' },
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -176,10 +177,10 @@ let _cacheTs = 0;
 let _fetching: Promise<Product[]> | null = null;
 const CLIENT_TTL = 5 * 60 * 1000; // 5 min client-side cache
 
-export async function fetchProducts(): Promise<Product[]> {
+export async function fetchProducts(serverTimeoutMs?: number): Promise<Product[]> {
   // On the server there is no self-hosted proxy to call (http://localhost:3000 does not exist
   // on Netlify), so go straight to the sheet through Next's 5-minute data cache.
-  if (typeof window === 'undefined') return fetchProductsServer();
+  if (typeof window === 'undefined') return fetchProductsServer(serverTimeoutMs);
 
   const now = Date.now();
   if (_cache !== null && now - _cacheTs < CLIENT_TTL) return _cache;
@@ -203,7 +204,7 @@ export async function fetchProducts(): Promise<Product[]> {
     } catch {
       // Fallback: hit Google directly if our proxy fails
       try {
-        const res = await fetch(SHEET_URL, { headers: { 'Accept': 'application/json' } });
+        const res = await fetch(SHEET_URL, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(20000) });
         const data = await res.json();
         if (!data?.products?.length) { _cache = []; _cacheTs = now; return []; }
         _cache = parseProducts(data.products);
