@@ -5,7 +5,8 @@ Allow: /
 Disallow: /admin
 Disallow: /admin/
 Disallow: /api/
-Disallow: /_next/
+# NOTE: /_next/ must stay crawlable - Google needs the site's JS/CSS to render product pages
+Allow: /_next/static/
 Disallow: /search?*
 
 # Legacy product URLs redirect to city-aware URLs — block so Google

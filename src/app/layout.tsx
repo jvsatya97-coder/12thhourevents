@@ -83,7 +83,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           "telephone": "+918073552837",
           "email": "hello@12thhourevents.in",
           "foundingDate": "2020",
-          "numberOfEmployees": { "@type": "QuantitativeValue", "value": 50 },
           "sameAs": [
             "https://www.instagram.com/12thhourevents",
             "https://www.facebook.com/12thhourevents"
@@ -133,13 +132,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
             "opens": "08:00",
             "closes": "22:00"
-          },
-          "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": "4.9",
-            "reviewCount": "5247",
-            "bestRating": "5",
-            "worstRating": "1"
           },
           "areaServed": [
             { "@type": "City", "name": "Delhi" },

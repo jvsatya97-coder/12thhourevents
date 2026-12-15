@@ -112,12 +112,6 @@ export default async function ProductCityPage({ params }: PageProps) {
           areaServed: { '@type': 'City', name: cityName },
           seller: { '@type': 'Organization', name: '12th Hour Events' },
         },
-        aggregateRating: {
-          '@type': 'AggregateRating',
-          ratingValue: '4.9',
-          reviewCount: '500',
-          bestRating: '5',
-        },
       });
     }
   } catch {

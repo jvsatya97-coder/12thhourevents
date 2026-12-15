@@ -101,12 +101,6 @@ export default function CityServiceTemplate({ cat, serviceName, serviceSlug, emo
       "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
       "opens": "08:00",
       "closes": "22:00"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "reviewCount": "5247",
-      "bestRating": "5"
     }
   };
 
