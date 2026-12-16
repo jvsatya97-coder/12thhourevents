@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { fetchProducts, getPrice, Product, toThumbUrl } from '@/lib/products';
+import { getPrice, Product, toThumbUrl } from '@/lib/products';
 import { useCity } from '@/context/CityContext';
 
 const SUGGESTIONS = [
@@ -16,6 +16,32 @@ const SUGGESTIONS = [
   'Room decoration',
   'Kids birthday party',
 ];
+
+// Search index: small compact list from /api/search-index, kept in memory and in sessionStorage
+// so the search box is ready instantly on every page after the first.
+let _indexPromise: Promise<Product[]> | null = null;
+const INDEX_KEY = '12he_search_index_v1';
+function toProducts(list: Partial<Product>[]): Product[] {
+  return list.map(p => ({ imgs: [], incs: [], excs: [], ...p }) as Product);
+}
+function loadIndex(): Promise<Product[]> {
+  if (_indexPromise) return _indexPromise;
+  const fresh = fetch('/api/search-index')
+    .then(r => r.json())
+    .then(d => {
+      const list = toProducts(d?.products || []);
+      if (list.length) { try { sessionStorage.setItem(INDEX_KEY, JSON.stringify(d.products)); } catch {} }
+      return list;
+    });
+  let cached: Product[] | null = null;
+  try {
+    const raw = sessionStorage.getItem(INDEX_KEY);
+    if (raw) cached = toProducts(JSON.parse(raw));
+  } catch {}
+  // With a cached copy: answer instantly and refresh in the background for the next page
+  _indexPromise = cached ? (fresh.catch(() => {}), Promise.resolve(cached)) : fresh.catch(() => []);
+  return _indexPromise;
+}
 
 function score(p: Product, q: string): number {
   const lq = q.toLowerCase();
@@ -48,7 +74,7 @@ export default function SmartSearch({ placeholder = 'Search birthday, balloons, 
 
   // Preload products on mount
   useEffect(() => {
-    fetchProducts().then(setAllProducts).catch(() => {});
+    loadIndex().then(setAllProducts).catch(() => {});
   }, []);
 
   // Auto-focus
@@ -162,8 +188,8 @@ export default function SmartSearch({ placeholder = 'Search birthday, balloons, 
                     className="w-full flex items-center gap-3 px-4 py-3 hover:bg-orange-50 transition-colors text-left group"
                   >
                     <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-orange-100">
-                      {p.imgs[0]
-                        ? <img src={toThumbUrl(p.imgs[0])} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                      {(p.imgs[0] || p.img)
+                        ? <img src={toThumbUrl(p.imgs[0] || p.img)} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
                         : <div className="w-full h-full flex items-center justify-center text-xl">{p.emoji}</div>
                       }
                     </div>
