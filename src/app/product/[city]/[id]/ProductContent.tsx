@@ -245,11 +245,11 @@ function AddOns({ allProducts, city }: { allProducts: Product[]; city: string })
 }
 
 /* ─── Main component ───────────────────────────────────────────────────────── */
-export default function ProductContent({ id, initialCity }: { id: string; initialCity?: string }) {
-  const [product, setProduct] = useState<Product | null>(null);
+export default function ProductContent({ id, initialCity, initialProduct }: { id: string; initialCity?: string; initialProduct?: Product | null }) {
+  const [product, setProduct] = useState<Product | null>(initialProduct ?? null);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [similar, setSimilar] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialProduct);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [enquireOpen, setEnquireOpen] = useState(false);
   const [cityModalOpen, setCityModalOpen] = useState(false);
@@ -283,7 +283,7 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
 
   useEffect(() => {
     if (!id) return;
-    setLoading(true);
+    if (!initialProduct) setLoading(true);
     const decodedId = (() => { try { return decodeURIComponent(id); } catch { return id; } })();
     fetchProducts().then(products => {
       setAllProducts(products);
@@ -292,7 +292,7 @@ export default function ProductContent({ id, initialCity }: { id: string; initia
       const found = products.find(p => p.id === id)
         || products.find(p => p.id === decodedId)
         || products.find(p => p.id.toLowerCase().trim() === decodedId.toLowerCase().trim());
-      setProduct(found || null);
+      setProduct(found || initialProduct || null);
       if (found) saveRecentlyViewed(found.id);
 
       // Similar products: same category, exclude current, up to 8

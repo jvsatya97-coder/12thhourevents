@@ -177,49 +177,57 @@ let _cacheTs = 0;
 let _fetching: Promise<Product[]> | null = null;
 const CLIENT_TTL = 5 * 60 * 1000; // 5 min client-side cache
 
+const LS_KEY = '12he_products_v1';
+const LS_MAX_AGE = 24 * 60 * 60 * 1000; // a day-old copy is still shown instantly, then refreshed
+
+function readStored(): Product[] | null {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return null;
+    const { t, d } = JSON.parse(raw);
+    if (!Array.isArray(d) || !d.length || Date.now() - t > LS_MAX_AGE) return null;
+    return parseProducts(d);
+  } catch { return null; }
+}
+
+async function loadFromNetwork(): Promise<Product[]> {
+  const grab = async (url: string, ms: number) => {
+    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(ms) });
+    const data = await res.json();
+    return data?.products?.length ? (data.products as Record<string, string>[]) : null;
+  };
+  let raw: Record<string, string>[] | null = null;
+  try { raw = await grab('/api/products', 25000); } catch { /* fall through to the sheet itself */ }
+  if (!raw) { try { raw = await grab(SHEET_URL, 20000); } catch { /* give up below */ } }
+  if (!raw) return [];
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ t: Date.now(), d: raw })); } catch { /* storage full/blocked */ }
+  return parseProducts(raw);
+}
+
 export async function fetchProducts(serverTimeoutMs?: number): Promise<Product[]> {
   // On the server there is no self-hosted proxy to call (http://localhost:3000 does not exist
   // on Netlify), so go straight to the sheet through Next's 5-minute data cache.
   if (typeof window === 'undefined') return fetchProductsServer(serverTimeoutMs);
 
   const now = Date.now();
-  if (_cache !== null && now - _cacheTs < CLIENT_TTL) return _cache;
+  if (_cache !== null && _cache.length && now - _cacheTs < CLIENT_TTL) return _cache;
   if (_fetching) return _fetching;
 
-  _fetching = (async () => {
-    try {
-      // Hit our own API proxy (/api/products) instead of Google directly.
-      // The proxy is cached server-side and served with CDN headers — much faster.
-      const base = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
-      const res = await fetch(`${base}/api/products`, {
-        // Use browser cache for 5 min; stale-while-revalidate allows instant returns
-        headers: { 'Accept': 'application/json' },
-        next: typeof window === 'undefined' ? { revalidate: 300 } : undefined,
-      } as RequestInit);
-      const data = await res.json();
-      if (!data?.products?.length) { _cache = []; _cacheTs = now; return []; }
-      _cache = parseProducts(data.products);
-      _cacheTs = now;
-      return _cache;
-    } catch {
-      // Fallback: hit Google directly if our proxy fails
-      try {
-        const res = await fetch(SHEET_URL, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(20000) });
-        const data = await res.json();
-        if (!data?.products?.length) { _cache = []; _cacheTs = now; return []; }
-        _cache = parseProducts(data.products);
-        _cacheTs = now;
-        return _cache;
-      } catch {
-        _cache = [];
-        _cacheTs = now;
-        return [];
-      }
-    } finally {
-      _fetching = null;
-    }
-  })();
+  // Repeat visitors: show the stored copy immediately and refresh it quietly in the background.
+  const stored = readStored();
+  const refresh = (async () => {
+    const fresh = await loadFromNetwork();
+    if (fresh.length) { _cache = fresh; _cacheTs = Date.now(); }
+    return fresh;
+  })().finally(() => { _fetching = null; });
 
+  if (stored) {
+    _cache = stored; _cacheTs = now;
+    _fetching = null;
+    refresh.catch(() => {});
+    return stored;
+  }
+  _fetching = refresh;
   return _fetching;
 }
 

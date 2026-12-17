@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import ProductContent from './ProductContent';
-import { fetchProducts, getPrice } from '@/lib/products';
+import { fetchProducts, getPrice, type Product } from '@/lib/products';
 import { DOMAIN, CITIES } from '@/lib/config';
 
 // Cache each rendered product page for 5 minutes (built on first visit, then served instantly)
@@ -81,6 +81,7 @@ export default async function ProductCityPage({ params }: PageProps) {
   const { city, id } = await params;
 
   let productSchema: string | null = null;
+  let initialProduct: Product | null = null;
   const cityName = CITIES.find(c => c.slug === city)?.name || city;
 
   try {
@@ -91,6 +92,7 @@ export default async function ProductCityPage({ params }: PageProps) {
       || products.find(p => p.id.toLowerCase().trim() === decodedId.toLowerCase().trim());
 
     if (product) {
+      initialProduct = product;
       const price = getPrice(product, city);
       const priceNum = price ? parseFloat(price.replace(/[^\d.]/g, '')) : null;
       const imgUrl = product.imgs?.[0] || product.img || '';
@@ -126,7 +128,7 @@ export default async function ProductCityPage({ params }: PageProps) {
           dangerouslySetInnerHTML={{ __html: productSchema }}
         />
       )}
-      <ProductContent id={id} initialCity={city} />
+      <ProductContent id={id} initialCity={city} initialProduct={initialProduct} />
     </div>
   );
 }

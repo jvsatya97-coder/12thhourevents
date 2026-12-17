@@ -1,58 +1,24 @@
 import { NextResponse } from 'next/server';
 import { SHEET_URL } from '@/lib/config';
 
-// Server-side in-memory cache — shared across all requests on this Netlify function instance
-let _serverCache: unknown = null;
-let _cacheTime = 0;
-const CACHE_TTL = 10 * 60 * 1000; // 10 minutes in-memory
-
-// CDN cache headers:
-// s-maxage=600: Netlify CDN serves from edge for 10 min (no function invocation)
-// stale-while-revalidate=3600: serve stale for up to 1 hr while refreshing in background
-const CDN_HEADERS = 'public, s-maxage=600, stale-while-revalidate=3600';
+// The sheet is fetched through Next's shared data cache (5 min), so all server instances reuse
+// one copy instead of each cold instance waiting on the (slow) Apps Script again.
+// Errors/empty answers are never cached by the CDN.
+const OK_HEADERS = { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' };
+const NO_CACHE = { 'Cache-Control': 'no-store' };
 
 export async function GET() {
-  const now = Date.now();
-
-  // Serve from memory cache if fresh
-  if (_serverCache && now - _cacheTime < CACHE_TTL) {
-    return NextResponse.json(_serverCache, {
-      headers: {
-        'Cache-Control': CDN_HEADERS,
-        'X-Cache': 'HIT',
-      },
-    });
-  }
-
   try {
     const res = await fetch(SHEET_URL, {
-      headers: { 'Accept': 'application/json', 'User-Agent': '12HEServer/1.0' },
-      signal: AbortSignal.timeout(15000),
+      next: { revalidate: 300 },
+      headers: { Accept: 'application/json', 'User-Agent': '12HEServer/1.0' },
+      signal: AbortSignal.timeout(20000),
     });
-
-    if (!res.ok) {
-      // Return stale cache if available
-      if (_serverCache) return NextResponse.json(_serverCache, {
-        headers: { 'Cache-Control': CDN_HEADERS, 'X-Cache': 'STALE' }
-      });
-      return NextResponse.json({ products: [] }, { status: 502 });
-    }
-
+    if (!res.ok) return NextResponse.json({ products: [] }, { status: 502, headers: NO_CACHE });
     const data = await res.json();
-    _serverCache = data;
-    _cacheTime = now;
-
-    return NextResponse.json(data, {
-      headers: {
-        'Cache-Control': CDN_HEADERS,
-        'X-Cache': 'MISS',
-      },
-    });
+    if (!data?.products?.length) return NextResponse.json({ products: [] }, { headers: NO_CACHE });
+    return NextResponse.json(data, { headers: OK_HEADERS });
   } catch {
-    // Return stale on error rather than failing
-    if (_serverCache) return NextResponse.json(_serverCache, {
-      headers: { 'Cache-Control': CDN_HEADERS, 'X-Cache': 'STALE' }
-    });
-    return NextResponse.json({ products: [] }, { status: 500 });
+    return NextResponse.json({ products: [] }, { status: 500, headers: NO_CACHE });
   }
 }
