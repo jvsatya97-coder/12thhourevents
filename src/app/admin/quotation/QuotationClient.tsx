@@ -284,6 +284,7 @@ ${notes ? `<div style="font-size:13px;margin-bottom:16px"><strong>Notes:</strong
         </div>
         <div className="flex gap-2">
           <a href="/admin/invoice" className="text-xs font-bold px-3 py-2 rounded-xl bg-green-50 text-green-700 border border-green-200">🧾 Invoice</a>
+          <a href="/admin/gallery" className="text-xs font-bold px-3 py-2 rounded-xl bg-pink-50 text-pink-700 border border-pink-200">🖼 Gallery</a>
           <a href="/admin/leads" className="text-xs font-bold px-3 py-2 rounded-xl bg-blue-50 text-blue-600 border border-blue-200">📊 CRM</a>
           <a href="/admin" className="text-xs font-bold px-3 py-2 rounded-xl bg-gray-100 text-gray-600 border border-gray-200">⚙️ Admin</a>
         </div>

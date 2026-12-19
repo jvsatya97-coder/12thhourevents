@@ -302,6 +302,7 @@ export default function InvoiceClient() {
         </div>
         <div className="flex gap-2">
           <a href="/admin/quotation" className="text-xs font-bold px-3 py-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200">💬 Quote</a>
+          <a href="/admin/gallery" className="text-xs font-bold px-3 py-2 rounded-xl bg-pink-50 text-pink-700 border border-pink-200">🖼 Gallery</a>
           <a href="/admin/leads" className="text-xs font-bold px-3 py-2 rounded-xl bg-blue-50 text-blue-600 border border-blue-200">📊 CRM</a>
           <a href="/admin" className="text-xs font-bold px-3 py-2 rounded-xl bg-gray-100 text-gray-600 border border-gray-200">⚙️ Admin</a>
         </div>
