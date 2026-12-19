@@ -13,7 +13,12 @@ const ADMIN_PIN = '12he2024'; // same PIN as the other admin pages
 const INDEX_PATH = 'public/gallery/index.json';
 const CDN = `https://cdn.jsdelivr.net/gh/${OWNER}/${REPO}@${BRANCH}/public/gallery`;
 
-const VIDEO_CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD || 'w1ficzbb';
+// Videos are split by the browser into ~2 MB parts (a single request can't carry a whole video),
+// each part is committed to gallery-media/ (outside public/, so it is never part of the website
+// deploy) and the browser joins the parts again when playing or sharing.
+const MEDIA_CDN = `https://cdn.jsdelivr.net/gh/${OWNER}/${REPO}@${BRANCH}/gallery-media`;
+const MAX_PARTS = 20;
+const ID_RE = /^[a-z0-9]{6,24}$/;
 
 export type GalleryPhoto = {
   type?: 'photo' | 'video'; // missing = photo
@@ -21,6 +26,9 @@ export type GalleryPhoto = {
   file: string;
   url: string;
   thumb: string;
+  parts?: number; // videos: number of 2 MB parts
+  mime?: string;
+  size?: number;
   eventId: string;
   title: string;
   occasion: string;
@@ -90,6 +98,10 @@ async function putFile(path: string, buf: Buffer, message: string) {
     });
     if (r.ok) return;
     lastErr = `GitHub error ${r.status}: ${(await r.text()).slice(0, 200)}`;
+    if (r.status === 422) { // a retried part that was in fact saved the first time
+      const ex = await gh(`${path}?ref=${BRANCH}`);
+      if (ex.ok) return;
+    }
     if (r.status !== 409) break;
     await sleep(400 * (attempt + 1));
   }
@@ -120,25 +132,43 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// Add a video that the browser already uploaded straight to Cloudinary (videos are too big to pass
-// through this server). Only the links and details are stored in the index.
-async function addVideo(req: NextRequest) {
+// Video step 2/3: finish a video whose parts have all been uploaded
+async function finishVideo(req: NextRequest) {
   const b = await req.json();
-  const base = `https://res.cloudinary.com/${VIDEO_CLOUD}/`;
-  const url = String(b.url || ''), thumb = String(b.thumb || ''), orig = String(b.orig || '');
-  if (!url.startsWith(base) || !thumb.startsWith(base) || (orig && !orig.startsWith(base))) return fail('Bad video link', 400);
+  const id = String(b.videoId || '');
+  const parts = Number(b.parts);
+  if (!ID_RE.test(id) || !Number.isInteger(parts) || parts < 1 || parts > MAX_PARTS) return fail('Bad video details', 400);
   const meta = b.meta || {};
-  const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const entry: GalleryPhoto = {
-    type: 'video',
-    id: stamp, file: clean(b.publicId, 200), url, thumb,
-    eventId: clean(meta.eventId, 40) || stamp,
+    type: 'video', id, file: id,
+    url: `${MEDIA_CDN}/video/${id}`,
+    thumb: b.hasThumb ? `${CDN}/thumb/${id}.jpg` : '',
+    parts, mime: clean(b.mime, 40) || 'video/mp4', size: Number(b.size) || 0,
+    eventId: clean(meta.eventId, 40) || id,
     title: clean(meta.title), occasion: clean(meta.occasion, 60), theme: clean(meta.theme, 80), city: clean(meta.city, 60),
     eventDate: clean(meta.eventDate, 20), price: clean(meta.price, 20), notes: clean(meta.notes, 500),
     createdAt: Date.now(),
   };
-  await mutateIndex(p => [...p, entry], `gallery index add video ${stamp}`);
+  await mutateIndex(p => [...p, entry], `gallery index add video ${id}`);
   return NextResponse.json({ ok: true, photo: entry });
+}
+
+// Video step 1/3: one part (kind=part) or the poster picture (kind=vthumb)
+async function videoPiece(fd: FormData) {
+  const kind = String(fd.get('kind'));
+  const id = String(fd.get('videoId') || '');
+  const file = fd.get('file') as File | null;
+  if (!ID_RE.test(id) || !file) return fail('Bad upload', 400);
+  if (kind === 'vthumb') {
+    if (file.size > 600_000) return fail('Poster too large', 413);
+    await putFile(`public/gallery/thumb/${id}.jpg`, Buffer.from(await file.arrayBuffer()), `gallery video poster ${id}`);
+    return NextResponse.json({ ok: true });
+  }
+  const index = Number(fd.get('index'));
+  if (!Number.isInteger(index) || index < 0 || index >= MAX_PARTS) return fail('Bad part number', 400);
+  if (file.size > 2_600_000) return fail('Part too large', 413);
+  await putFile(`gallery-media/video/${id}/${String(index).padStart(3, '0')}.part`, Buffer.from(await file.arrayBuffer()), `gallery video ${id} part ${index}`);
+  return NextResponse.json({ ok: true });
 }
 
 // Upload one photo (full size + small thumbnail) with its details
@@ -146,8 +176,9 @@ export async function POST(req: NextRequest) {
   if (!authed(req)) return fail('Wrong PIN', 401);
   if (!token()) return fail('GITHUB_TOKEN not set on server');
   try {
-    if ((req.headers.get('content-type') || '').includes('application/json')) return await addVideo(req);
+    if ((req.headers.get('content-type') || '').includes('application/json')) return await finishVideo(req);
     const fd = await req.formData();
+    if (fd.get('kind') === 'part' || fd.get('kind') === 'vthumb') return await videoPiece(fd);
     const file = fd.get('file') as File | null;
     const thumb = fd.get('thumb') as File | null;
     if (!file || !thumb) return fail('Photo missing', 400);
@@ -205,17 +236,26 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   if (!authed(req)) return fail('Wrong PIN', 401);
   try {
-    const id = clean(new URL(req.url).searchParams.get('id'), 40);
+    const sp = new URL(req.url).searchParams;
+    const part = sp.get('part'); // one leftover video part, e.g. abc123xyz/004
+    if (part) {
+      if (!/^[a-z0-9]{6,24}\/\d{3}$/.test(part)) return fail('Bad part', 400);
+      await deleteFile(`gallery-media/video/${part}.part`);
+      return NextResponse.json({ ok: true });
+    }
+    const id = clean(sp.get('id'), 40);
     if (!id) return fail('id missing', 400);
     let removed: GalleryPhoto | undefined;
     const photos = await mutateIndex(p => { removed = p.find(x => x.id === id); return p.filter(x => x.id !== id); }, `gallery remove ${id}`);
-    // Videos live on Cloudinary: only the gallery entry is removed here (delete the file there if needed)
+    // Photos: remove both files now. Videos: the page then deletes the parts one by one (too slow for one call).
     const r = removed as GalleryPhoto | undefined;
     if (r && r.type !== 'video') {
       await deleteFile(`public/gallery/img/${r.file}`);
       await deleteFile(`public/gallery/thumb/${r.file}`);
+    } else if (r?.thumb) {
+      await deleteFile(`public/gallery/thumb/${r.file}.jpg`);
     }
-    return NextResponse.json({ ok: true, photos });
+    return NextResponse.json({ ok: true, photos, removed: r ? { id: r.id, type: r.type, parts: r.parts } : null });
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Unknown error');
   }

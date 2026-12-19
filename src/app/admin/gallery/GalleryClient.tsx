@@ -3,38 +3,57 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 
 const ADMIN_PIN = '12he2024';
 
-// Videos are too big to pass through the site, so the phone uploads them straight to Cloudinary
-// (unsigned upload preset) and only the links are saved in the gallery.
-const CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD || 'w1ficzbb';
-const PRESET = process.env.NEXT_PUBLIC_CLOUDINARY_PRESET || '12he_gallery';
-const MAX_VIDEO_MB = 100;
-const vUrl = (id: string) => `https://res.cloudinary.com/${CLOUD}/video/upload/q_auto:good,w_720,c_limit/${id}.mp4`;
-const vThumb = (id: string) => `https://res.cloudinary.com/${CLOUD}/video/upload/so_0,w_480,h_480,c_fill,q_auto/${id}.jpg`;
+// Videos are split into 2 MB parts on the phone (one request cannot carry a whole video), each part is
+// saved in GitHub, and the parts are joined again when a video is played or shared.
+const CHUNK = 2 * 1024 * 1024;
+const MAX_VIDEO_MB = 40;
+const partUrl = (p: Photo, i: number) => `${p.url}/${String(i).padStart(3, '0')}.part`;
 
-function cloudUpload(file: File, onPct: (n: number) => void): Promise<{ public_id: string; secure_url: string }> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUD}/video/upload`);
-    xhr.upload.onprogress = e => { if (e.lengthComputable) onPct(Math.round((e.loaded / e.total) * 100)); };
-    xhr.onload = () => {
-      let j: { public_id?: string; secure_url?: string; error?: { message?: string } } = {};
-      try { j = JSON.parse(xhr.responseText); } catch { /* handled below */ }
-      if (xhr.status >= 200 && xhr.status < 300 && j.public_id && j.secure_url) return resolve({ public_id: j.public_id, secure_url: j.secure_url });
-      const m = j.error?.message || `Video upload failed (${xhr.status})`;
-      reject(new Error(/preset/i.test(m)
-        ? `Video storage is not set up yet (${m}). In Cloudinary create an UNSIGNED upload preset named ${PRESET} (Settings > Upload > Add upload preset).`
-        : m));
+const videoBlobs = new Map<string, Promise<Blob>>();
+function getVideoBlob(p: Photo, onProgress?: (done: number, total: number) => void): Promise<Blob> {
+  const hit = videoBlobs.get(p.id);
+  if (hit) return hit;
+  const n = p.parts || 1;
+  const pr = (async () => {
+    const out: Blob[] = new Array(n);
+    let next = 0, done = 0;
+    const worker = async () => {
+      while (next < n) {
+        const i = next++;
+        const r = await fetch(partUrl(p, i));
+        if (!r.ok) throw new Error(`Video part ${i + 1} not found yet. Wait a minute and reopen.`);
+        out[i] = await r.blob();
+        onProgress?.(++done, n);
+      }
     };
-    xhr.onerror = () => reject(new Error('Network error while uploading the video'));
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('upload_preset', PRESET);
-    xhr.send(fd);
-  });
+    await Promise.all(Array.from({ length: Math.min(4, n) }, worker));
+    return new Blob(out, { type: p.mime || 'video/mp4' });
+  })();
+  pr.catch(() => videoBlobs.delete(p.id)); // allow a retry after a failure
+  videoBlobs.set(p.id, pr);
+  return pr;
+}
+
+// A still picture from the video (for the grid), made on the phone
+async function videoPoster(file: File): Promise<Blob | null> {
+  const url = URL.createObjectURL(file);
+  try {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    await new Promise<void>((res, rej) => { v.onloadeddata = () => res(); v.onerror = () => rej(new Error('x')); setTimeout(() => rej(new Error('t')), 8000); });
+    v.currentTime = Math.min(1, (v.duration || 2) / 2);
+    await new Promise<void>(res => { v.onseeked = () => res(); setTimeout(res, 3000); });
+    const scale = Math.min(1, 480 / Math.max(v.videoWidth || 480, v.videoHeight || 480));
+    const c = document.createElement('canvas');
+    c.width = Math.round((v.videoWidth || 480) * scale); c.height = Math.round((v.videoHeight || 480) * scale);
+    c.getContext('2d')?.drawImage(v, 0, 0, c.width, c.height);
+    return await new Promise<Blob | null>(res => c.toBlob(b => res(b), 'image/jpeg', 0.75));
+  } catch { return null; } finally { URL.revokeObjectURL(url); }
 }
 
 type Photo = {
   type?: 'photo' | 'video';
+  parts?: number; mime?: string; size?: number;
   id: string; file: string; url: string; thumb: string; eventId: string; title: string;
   occasion: string; theme: string; city: string; eventDate: string; price: string; notes: string; createdAt: number;
 };
@@ -188,8 +207,10 @@ export default function GalleryClient() {
             {shown.map(e => (
               <button key={e.eventId} onClick={() => setOpenEvent(e.eventId)} className="bg-white rounded-2xl overflow-hidden shadow-sm text-left active:scale-[.98] transition">
                 <div className="relative aspect-square bg-gray-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={e.cover.thumb} alt={e.cover.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                  {e.cover.thumb
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={e.cover.thumb} alt={e.cover.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    : <div className="w-full h-full bg-gray-800" />}
                   {e.cover.type === 'video' && <span className="absolute inset-0 flex items-center justify-center text-white text-3xl drop-shadow">▶</span>}
                   {e.photos.length > 1 || e.nVideos > 0 ? (
                     <span className="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
@@ -260,11 +281,25 @@ function AddPhotos({ themes, api, onDone }: { themes: string[]; api: Api; onDone
       for (let i = 0; i < files.length; i++) {
         setPct(0);
         if (files[i].type.startsWith('video/')) {
-          if (files[i].size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`"${files[i].name}" is over ${MAX_VIDEO_MB} MB. Trim or compress it first`);
-          const up = await cloudUpload(files[i], setPct);
-          const url = vUrl(up.public_id);
-          fetch(url, { headers: { Range: 'bytes=0-1' } }).catch(() => {}); // ask Cloudinary to prepare the phone-size version now
-          await api('POST', '', JSON.stringify({ publicId: up.public_id, url, thumb: vThumb(up.public_id), orig: up.secure_url, meta }), true);
+          const vf = files[i];
+          if (vf.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`"${vf.name}" is over ${MAX_VIDEO_MB} MB. Trim it (about 40 seconds is the limit) or record at 720p`);
+          const videoId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const parts = Math.ceil(vf.size / CHUNK);
+          const send = async (fd: FormData) => {
+            for (let t = 0; ; t++) {
+              try { await api('POST', '', fd); return; } catch (e) { if (t >= 2) throw e; await new Promise(r => setTimeout(r, 1500)); }
+            }
+          };
+          const poster = await videoPoster(vf);
+          if (poster) { const fd = new FormData(); fd.append('kind', 'vthumb'); fd.append('videoId', videoId); fd.append('file', poster, 'poster.jpg'); await send(fd); }
+          for (let k = 0; k < parts; k++) {
+            const fd = new FormData();
+            fd.append('kind', 'part'); fd.append('videoId', videoId); fd.append('index', String(k));
+            fd.append('file', vf.slice(k * CHUNK, (k + 1) * CHUNK), 'part.bin');
+            await send(fd);
+            setPct(Math.round(((k + 1) / parts) * 100));
+          }
+          await api('POST', '', JSON.stringify({ videoId, parts, hasThumb: !!poster, mime: vf.type || 'video/mp4', size: vf.size, meta }), true);
         } else {
           const [full, thumb] = await Promise.all([shrink(files[i], 1600, 0.85), shrink(files[i], 480, 0.75)]);
           const fd = new FormData();
@@ -326,7 +361,7 @@ function AddPhotos({ themes, api, onDone }: { themes: string[]; api: Api; onDone
         <div><label className={labelCls}>Notes (what was included, size, balloons colours…)</label>
           <textarea rows={2} className={inputCls + ' resize-none'} value={notes} onChange={e => setNotes(e.target.value)} /></div>
         <p className="text-[11px] text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
-          Photos and videos are stored on public links. Do not add client names or phone numbers, and avoid close-ups of people or children&apos;s faces. Videos can be up to 100 MB.
+          Photos and videos are stored on public links. Do not add client names or phone numbers, and avoid close-ups of people or children&apos;s faces. Videos: up to 40 MB each (about 40 seconds from a phone).
         </p>
       </div>
 
@@ -337,6 +372,28 @@ function AddPhotos({ themes, api, onDone }: { themes: string[]; api: Api; onDone
       </button>
     </div>
   );
+}
+
+// Joins the saved parts of a video and plays it
+function VideoSlide({ p }: { p: Photo }) {
+  const [src, setSrc] = useState('');
+  const [pct, setPct] = useState(0);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let url = ''; let dead = false;
+    getVideoBlob(p, (d, t) => !dead && setPct(Math.round((d / t) * 100)))
+      .then(b => { if (!dead) { url = URL.createObjectURL(b); setSrc(url); } })
+      .catch(e => !dead && setErr(e instanceof Error ? e.message : 'Could not load the video'));
+    return () => { dead = true; if (url) URL.revokeObjectURL(url); };
+  }, [p]);
+  if (err) return <div className="text-sm text-red-300 px-6 text-center">{err}</div>;
+  if (!src) return (
+    <div className="text-center text-sm text-white/70">
+      {p.thumb && /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.thumb} alt="" className="max-h-[50vh] mx-auto mb-3 rounded-lg opacity-60" />}
+      Loading video… {pct}%
+    </div>
+  );
+  return <video src={src} poster={p.thumb || undefined} controls playsInline className="max-w-full max-h-full" />;
 }
 
 // ───────────────────────────── Viewer / share ─────────────────────────────
@@ -357,9 +414,9 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
     await Promise.all(list.map(async p => {
       try {
         const isV = p.type === 'video';
-        const b = await (await fetch(p.url)).blob();
+        const b = isV ? await getVideoBlob(p) : await (await fetch(p.url)).blob();
         const name = `${(p.title || '12th Hour Events').replace(/[^\w ]+/g, '')}-${p.id}.${isV ? 'mp4' : 'jpg'}`;
-        setBlobs(s => ({ ...s, [p.id]: new File([b], name, { type: isV ? 'video/mp4' : 'image/jpeg' }) }));
+        setBlobs(s => ({ ...s, [p.id]: new File([b], name, { type: isV ? (p.mime || 'video/mp4') : 'image/jpeg' }) }));
       } catch { /* sharing falls back to links */ }
     }));
   }, []);
@@ -394,12 +451,16 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
     } catch (e) { if ((e as Error).name === 'AbortError') return; }
     waLinks();
   };
+  // Videos are stored in parts, so they have no single link: they can only be sent with the Share button
+  const linkPhotos = chosen.filter(p => p.type !== 'video');
   const waLinks = () => {
-    const text = `${caption}\n\n${chosen.map(p => p.url).join('\n')}`;
+    if (!linkPhotos.length) { setMsg('Videos can only be sent with the Share button'); setTimeout(() => setMsg(''), 2500); return; }
+    const text = `${caption}\n\n${linkPhotos.map(p => p.url).join('\n')}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
   const copyLinks = async () => {
-    try { await navigator.clipboard.writeText(`${caption}\n\n${chosen.map(p => p.url).join('\n')}`); setMsg('Links copied'); }
+    if (!linkPhotos.length) { setMsg('Videos can only be sent with the Share button'); setTimeout(() => setMsg(''), 2500); return; }
+    try { await navigator.clipboard.writeText(`${caption}\n\n${linkPhotos.map(p => p.url).join('\n')}`); setMsg('Links copied'); }
     catch { setMsg('Could not copy'); }
     setTimeout(() => setMsg(''), 2000);
   };
@@ -415,11 +476,14 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
     setBusy(false); setTimeout(() => setMsg(''), 2500);
   };
   const remove = async (p: Photo) => {
-    if (!window.confirm(p.type === 'video' ? 'Remove this video from the gallery? (The file stays in your Cloudinary account.)' : 'Delete this photo permanently?')) return;
+    if (!window.confirm(p.type === 'video' ? 'Delete this video permanently?' : 'Delete this photo permanently?')) return;
     setBusy(true);
     try {
       const d = await api('DELETE', `?id=${encodeURIComponent(p.id)}`);
       onChanged(d.photos || []);
+      if (p.type === 'video') { // clean the stored parts in the background
+        (async () => { for (let k = 0; k < (p.parts || 0); k++) { try { await api('DELETE', `?part=${p.id}/${String(k).padStart(3, '0')}`); } catch { /* leftover part is harmless */ } } })();
+      }
       if (ev.photos.length === 1) onClose();
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Failed'); }
     setBusy(false);
@@ -441,7 +505,7 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
           <div key={p.id} className="snap-center shrink-0 w-full h-full flex items-center justify-center relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {p.type === 'video'
-              ? <video src={p.url} poster={p.thumb} controls playsInline preload="metadata" className="max-w-full max-h-full" />
+              ? <VideoSlide p={p} />
               : <img src={p.url} alt={p.title} className="max-w-full max-h-full object-contain" />}
             <button onClick={() => toggle(p.id)}
               className={`absolute top-2 left-3 px-3 py-1.5 rounded-full text-xs font-bold ${picked.has(p.id) ? 'bg-green-500 text-white' : 'bg-white/20 text-white'}`}>
@@ -457,7 +521,7 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
           {ev.photos.map((p, i) => (
             <button key={p.id} onClick={() => goTo(i)} className={`relative shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${i === current ? 'border-orange-400' : 'border-transparent'} ${picked.has(p.id) ? '' : 'opacity-40'}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.thumb} alt="" className="w-full h-full object-cover" />
+              {p.thumb ? <img src={p.thumb} alt="" className="w-full h-full object-cover" /> : <span className="block w-full h-full bg-gray-700" />}
               {p.type === 'video' && <span className="absolute inset-0 flex items-center justify-center text-white text-lg drop-shadow">▶</span>}
             </button>
           ))}
