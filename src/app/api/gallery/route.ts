@@ -13,7 +13,10 @@ const ADMIN_PIN = '12he2024'; // same PIN as the other admin pages
 const INDEX_PATH = 'public/gallery/index.json';
 const CDN = `https://cdn.jsdelivr.net/gh/${OWNER}/${REPO}@${BRANCH}/public/gallery`;
 
+const VIDEO_CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD || 'w1ficzbb';
+
 export type GalleryPhoto = {
+  type?: 'photo' | 'video'; // missing = photo
   id: string;
   file: string;
   url: string;
@@ -117,11 +120,33 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// Add a video that the browser already uploaded straight to Cloudinary (videos are too big to pass
+// through this server). Only the links and details are stored in the index.
+async function addVideo(req: NextRequest) {
+  const b = await req.json();
+  const base = `https://res.cloudinary.com/${VIDEO_CLOUD}/`;
+  const url = String(b.url || ''), thumb = String(b.thumb || ''), orig = String(b.orig || '');
+  if (!url.startsWith(base) || !thumb.startsWith(base) || (orig && !orig.startsWith(base))) return fail('Bad video link', 400);
+  const meta = b.meta || {};
+  const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const entry: GalleryPhoto = {
+    type: 'video',
+    id: stamp, file: clean(b.publicId, 200), url, thumb,
+    eventId: clean(meta.eventId, 40) || stamp,
+    title: clean(meta.title), occasion: clean(meta.occasion, 60), theme: clean(meta.theme, 80), city: clean(meta.city, 60),
+    eventDate: clean(meta.eventDate, 20), price: clean(meta.price, 20), notes: clean(meta.notes, 500),
+    createdAt: Date.now(),
+  };
+  await mutateIndex(p => [...p, entry], `gallery index add video ${stamp}`);
+  return NextResponse.json({ ok: true, photo: entry });
+}
+
 // Upload one photo (full size + small thumbnail) with its details
 export async function POST(req: NextRequest) {
   if (!authed(req)) return fail('Wrong PIN', 401);
   if (!token()) return fail('GITHUB_TOKEN not set on server');
   try {
+    if ((req.headers.get('content-type') || '').includes('application/json')) return await addVideo(req);
     const fd = await req.formData();
     const file = fd.get('file') as File | null;
     const thumb = fd.get('thumb') as File | null;
@@ -184,9 +209,11 @@ export async function DELETE(req: NextRequest) {
     if (!id) return fail('id missing', 400);
     let removed: GalleryPhoto | undefined;
     const photos = await mutateIndex(p => { removed = p.find(x => x.id === id); return p.filter(x => x.id !== id); }, `gallery remove ${id}`);
-    if (removed) {
-      await deleteFile(`public/gallery/img/${removed.file}`);
-      await deleteFile(`public/gallery/thumb/${removed.file}`);
+    // Videos live on Cloudinary: only the gallery entry is removed here (delete the file there if needed)
+    const r = removed as GalleryPhoto | undefined;
+    if (r && r.type !== 'video') {
+      await deleteFile(`public/gallery/img/${r.file}`);
+      await deleteFile(`public/gallery/thumb/${r.file}`);
     }
     return NextResponse.json({ ok: true, photos });
   } catch (e) {

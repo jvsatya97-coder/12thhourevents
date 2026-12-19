@@ -3,11 +3,42 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 
 const ADMIN_PIN = '12he2024';
 
+// Videos are too big to pass through the site, so the phone uploads them straight to Cloudinary
+// (unsigned upload preset) and only the links are saved in the gallery.
+const CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD || 'w1ficzbb';
+const PRESET = process.env.NEXT_PUBLIC_CLOUDINARY_PRESET || '12he_gallery';
+const MAX_VIDEO_MB = 100;
+const vUrl = (id: string) => `https://res.cloudinary.com/${CLOUD}/video/upload/q_auto:good,w_720,c_limit/${id}.mp4`;
+const vThumb = (id: string) => `https://res.cloudinary.com/${CLOUD}/video/upload/so_0,w_480,h_480,c_fill,q_auto/${id}.jpg`;
+
+function cloudUpload(file: File, onPct: (n: number) => void): Promise<{ public_id: string; secure_url: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUD}/video/upload`);
+    xhr.upload.onprogress = e => { if (e.lengthComputable) onPct(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => {
+      let j: { public_id?: string; secure_url?: string; error?: { message?: string } } = {};
+      try { j = JSON.parse(xhr.responseText); } catch { /* handled below */ }
+      if (xhr.status >= 200 && xhr.status < 300 && j.public_id && j.secure_url) return resolve({ public_id: j.public_id, secure_url: j.secure_url });
+      const m = j.error?.message || `Video upload failed (${xhr.status})`;
+      reject(new Error(/preset/i.test(m)
+        ? `Video storage is not set up yet (${m}). In Cloudinary create an UNSIGNED upload preset named ${PRESET} (Settings > Upload > Add upload preset).`
+        : m));
+    };
+    xhr.onerror = () => reject(new Error('Network error while uploading the video'));
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', PRESET);
+    xhr.send(fd);
+  });
+}
+
 type Photo = {
+  type?: 'photo' | 'video';
   id: string; file: string; url: string; thumb: string; eventId: string; title: string;
   occasion: string; theme: string; city: string; eventDate: string; price: string; notes: string; createdAt: number;
 };
-type EventGroup = { eventId: string; photos: Photo[]; cover: Photo; sort: number };
+type EventGroup = { eventId: string; photos: Photo[]; cover: Photo; sort: number; nVideos: number };
 
 const OCCASIONS = ['Birthday', 'Anniversary', 'Baby Shower', 'Welcome Baby', 'Bachelorette', 'Kids Activities', 'Corporate', 'Other'];
 const THEMES = ['Dinosaur', 'Cricket', 'Disney Princess', 'Unicorn', 'Jungle', 'Space', 'Superhero', 'Cocomelon', 'Barbie', 'Mermaid', 'Football', 'Rose Setup', 'Balloon Arch', 'Ring Decor', 'Wall Decor'];
@@ -70,7 +101,8 @@ export default function GalleryClient() {
     photos.forEach(p => map.set(p.eventId, [...(map.get(p.eventId) || []), p]));
     return [...map.entries()].map(([eventId, ps]) => {
       const sorted = [...ps].sort((a, b) => a.createdAt - b.createdAt);
-      return { eventId, photos: sorted, cover: sorted[0], sort: sorted[0].eventDate ? new Date(sorted[0].eventDate).getTime() : sorted[0].createdAt };
+      const cover = sorted.find(x => x.type !== 'video') || sorted[0];
+      return { eventId, photos: sorted, cover, nVideos: sorted.filter(x => x.type === 'video').length, sort: cover.eventDate ? new Date(cover.eventDate).getTime() : cover.createdAt };
     }).sort((a, b) => b.sort - a.sort);
   }, [photos]);
 
@@ -80,7 +112,7 @@ export default function GalleryClient() {
       const c = e.cover;
       if (fOcc && c.occasion !== fOcc) return false;
       if (fCity && c.city !== fCity) return false;
-      const hay = `${c.title} ${c.occasion} ${c.theme} ${c.city} ${c.notes} ${c.price}`.toLowerCase();
+      const hay = `${c.title} ${c.occasion} ${c.theme} ${c.city} ${c.notes} ${c.price} ${e.nVideos ? 'video' : ''}`.toLowerCase();
       return toks.every(t => hay.includes(t));
     });
   }, [events, q, fOcc, fCity]);
@@ -112,7 +144,7 @@ export default function GalleryClient() {
       <div className="bg-white border-b border-gray-200 sticky top-0 z-10 px-4 py-3 flex items-center justify-between">
         <div>
           <h1 className="font-bold text-gray-800">🖼️ Work Gallery</h1>
-          <p className="text-xs text-gray-400">{events.length} events · {photos.length} photos</p>
+          <p className="text-xs text-gray-400">{events.length} events · {photos.filter(p => p.type !== 'video').length} photos · {photos.filter(p => p.type === 'video').length} videos</p>
         </div>
         <div className="flex gap-2">
           <a href="/admin/leads" className="text-xs font-bold px-3 py-2 rounded-xl bg-blue-50 text-blue-600 border border-blue-200">📊 CRM</a>
@@ -158,7 +190,12 @@ export default function GalleryClient() {
                 <div className="relative aspect-square bg-gray-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={e.cover.thumb} alt={e.cover.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                  {e.photos.length > 1 && <span className="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">{e.photos.length} photos</span>}
+                  {e.cover.type === 'video' && <span className="absolute inset-0 flex items-center justify-center text-white text-3xl drop-shadow">▶</span>}
+                  {e.photos.length > 1 || e.nVideos > 0 ? (
+                    <span className="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      {[e.photos.length - e.nVideos > 0 && `${e.photos.length - e.nVideos} 📷`, e.nVideos > 0 && `${e.nVideos} ▶`].filter(Boolean).join('  ')}
+                    </span>
+                  ) : null}
                 </div>
                 <div className="p-2.5">
                   <div className="text-sm font-bold text-gray-800 leading-tight line-clamp-2">{e.cover.title || `${e.cover.theme} ${e.cover.occasion}`}</div>
@@ -200,6 +237,7 @@ function AddPhotos({ themes, api, onDone }: { themes: string[]; api: Api; onDone
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [pct, setPct] = useState(0);
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -217,21 +255,31 @@ function AddPhotos({ themes, api, onDone }: { themes: string[]; api: Api; onDone
     const eventId = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const title = `${theme.trim() ? theme.trim() + ' ' : ''}${occasion} Decoration${city ? ' in ' + city : ''}`;
     let done = 0;
+    const meta = { eventId, title, occasion, theme: theme.trim(), city: city.trim(), eventDate, price: price.replace(/[^\d]/g, ''), notes };
     try {
       for (let i = 0; i < files.length; i++) {
-        const [full, thumb] = await Promise.all([shrink(files[i], 1600, 0.85), shrink(files[i], 480, 0.75)]);
-        const fd = new FormData();
-        fd.append('file', full, 'photo.jpg');
-        fd.append('thumb', thumb, 'thumb.jpg');
-        fd.append('meta', JSON.stringify({ eventId, title, occasion, theme: theme.trim(), city: city.trim(), eventDate, price: price.replace(/[^\d]/g, ''), notes }));
-        await api('POST', '', fd);
+        setPct(0);
+        if (files[i].type.startsWith('video/')) {
+          if (files[i].size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`"${files[i].name}" is over ${MAX_VIDEO_MB} MB. Trim or compress it first`);
+          const up = await cloudUpload(files[i], setPct);
+          const url = vUrl(up.public_id);
+          fetch(url, { headers: { Range: 'bytes=0-1' } }).catch(() => {}); // ask Cloudinary to prepare the phone-size version now
+          await api('POST', '', JSON.stringify({ publicId: up.public_id, url, thumb: vThumb(up.public_id), orig: up.secure_url, meta }), true);
+        } else {
+          const [full, thumb] = await Promise.all([shrink(files[i], 1600, 0.85), shrink(files[i], 480, 0.75)]);
+          const fd = new FormData();
+          fd.append('file', full, 'photo.jpg');
+          fd.append('thumb', thumb, 'thumb.jpg');
+          fd.append('meta', JSON.stringify(meta));
+          await api('POST', '', fd);
+        }
         done = i + 1;
         setProgress(done);
       }
       setFiles([]); setNotes('');
       onDone();
     } catch (e) {
-      setError(`${e instanceof Error ? e.message : 'Upload failed'}. ${done} of ${files.length} photos were saved. Open Find photos to check before retrying.`);
+      setError(`${e instanceof Error ? e.message : 'Upload failed'}. ${done} of ${files.length} files were saved. Open Find photos to check before retrying.`);
     }
     setBusy(false);
   };
@@ -241,16 +289,18 @@ function AddPhotos({ themes, api, onDone }: { themes: string[]; api: Api; onDone
       <div className="bg-white rounded-2xl p-5 shadow-sm space-y-4">
         <button onClick={() => inputRef.current?.click()} disabled={busy}
           className="w-full border-2 border-dashed border-orange-300 rounded-2xl py-8 text-orange-600 font-bold text-sm bg-orange-50/50">
-          📷 Choose photos {files.length > 0 && `(${files.length} selected)`}
+          📷 Choose photos / videos {files.length > 0 && `(${files.length} selected)`}
         </button>
-        <input ref={inputRef} type="file" accept="image/*" multiple className="hidden"
+        <input ref={inputRef} type="file" accept="image/*,video/*" multiple className="hidden"
           onChange={e => { setFiles(prev => [...prev, ...Array.from(e.target.files || [])]); e.target.value = ''; }} />
         {previews.length > 0 && (
           <div className="grid grid-cols-4 gap-2">
             {previews.map((u, i) => (
               <div key={u} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={u} alt="" className="w-full h-full object-cover" />
+                {files[i]?.type.startsWith('video/')
+                  ? <video src={u} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                  : <img src={u} alt="" className="w-full h-full object-cover" />}
                 {!busy && <button onClick={() => setFiles(f => f.filter((_, j) => j !== i))} className="absolute top-1 right-1 bg-black/60 text-white w-5 h-5 rounded-full text-xs leading-5">×</button>}
               </div>
             ))}
@@ -276,14 +326,14 @@ function AddPhotos({ themes, api, onDone }: { themes: string[]; api: Api; onDone
         <div><label className={labelCls}>Notes (what was included, size, balloons colours…)</label>
           <textarea rows={2} className={inputCls + ' resize-none'} value={notes} onChange={e => setNotes(e.target.value)} /></div>
         <p className="text-[11px] text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
-          Photos are stored on public links. Do not add client names or phone numbers, and avoid close-ups of people or children&apos;s faces.
+          Photos and videos are stored on public links. Do not add client names or phone numbers, and avoid close-ups of people or children&apos;s faces. Videos can be up to 100 MB.
         </p>
       </div>
 
       {error && <div className="bg-red-50 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>}
       <button onClick={upload} disabled={busy || !files.length}
         className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold py-4 rounded-xl text-sm shadow-md">
-        {busy ? `Uploading ${progress + 1} of ${files.length}… keep this page open` : `⬆ Upload ${files.length || ''} photo${files.length === 1 ? '' : 's'}`}
+        {busy ? `Uploading ${progress + 1} of ${files.length}${files[progress]?.type.startsWith('video/') ? ` (${pct}%)` : ''}… keep this page open` : `⬆ Upload ${files.length || ''} file${files.length === 1 ? '' : 's'}`}
       </button>
     </div>
   );
@@ -303,23 +353,40 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
   const [f, setF] = useState({ title: c.title, occasion: c.occasion, theme: c.theme, city: c.city, eventDate: c.eventDate, price: c.price, notes: c.notes });
   const scroller = useRef<HTMLDivElement>(null);
 
-  // Warm the real files in the background so "Share photos" is instant when tapped
+  const loadBlobs = useCallback(async (list: Photo[]) => {
+    await Promise.all(list.map(async p => {
+      try {
+        const isV = p.type === 'video';
+        const b = await (await fetch(p.url)).blob();
+        const name = `${(p.title || '12th Hour Events').replace(/[^\w ]+/g, '')}-${p.id}.${isV ? 'mp4' : 'jpg'}`;
+        setBlobs(s => ({ ...s, [p.id]: new File([b], name, { type: isV ? 'video/mp4' : 'image/jpeg' }) }));
+      } catch { /* sharing falls back to links */ }
+    }));
+  }, []);
+
+  // Warm the real files in the background (photos first, then videos) so Share is instant when tapped
   useEffect(() => {
     let dead = false;
-    ev.photos.forEach(async p => {
-      try {
-        const b = await (await fetch(p.url)).blob();
-        if (!dead) setBlobs(s => ({ ...s, [p.id]: new File([b], `${(p.title || '12th Hour Events').replace(/[^\w ]+/g, '')}-${p.id}.jpg`, { type: 'image/jpeg' }) }));
-      } catch { /* sharing falls back to links */ }
-    });
+    (async () => {
+      await loadBlobs(ev.photos.filter(p => p.type !== 'video'));
+      if (!dead) await loadBlobs(ev.photos.filter(p => p.type === 'video'));
+    })();
     return () => { dead = true; };
-  }, [ev.photos]);
+  }, [ev.photos, loadBlobs]);
 
   const chosen = ev.photos.filter(p => picked.has(p.id));
   const caption = [c.title || `${c.theme} ${c.occasion} Decoration`, c.city && `📍 ${c.city}`, c.price && `Package from ₹${c.price}`].filter(Boolean).join('\n');
   const ready = chosen.length > 0 && chosen.every(p => blobs[p.id]);
 
   const share = async () => {
+    const missing = chosen.filter(p => !blobs[p.id]);
+    if (missing.length) {
+      // not downloaded yet (big video): fetch now, then ask for one more tap so the phone allows sharing
+      setMsg('Getting files ready…');
+      await loadBlobs(missing);
+      setMsg('Ready. Tap Share again.'); setTimeout(() => setMsg(''), 3000);
+      return;
+    }
     const files = chosen.map(p => blobs[p.id]).filter(Boolean);
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     try {
@@ -348,7 +415,7 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
     setBusy(false); setTimeout(() => setMsg(''), 2500);
   };
   const remove = async (p: Photo) => {
-    if (!window.confirm('Delete this photo permanently?')) return;
+    if (!window.confirm(p.type === 'video' ? 'Remove this video from the gallery? (The file stays in your Cloudinary account.)' : 'Delete this photo permanently?')) return;
     setBusy(true);
     try {
       const d = await api('DELETE', `?id=${encodeURIComponent(p.id)}`);
@@ -373,7 +440,9 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
         {ev.photos.map(p => (
           <div key={p.id} className="snap-center shrink-0 w-full h-full flex items-center justify-center relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={p.title} className="max-w-full max-h-full object-contain" />
+            {p.type === 'video'
+              ? <video src={p.url} poster={p.thumb} controls playsInline preload="metadata" className="max-w-full max-h-full" />
+              : <img src={p.url} alt={p.title} className="max-w-full max-h-full object-contain" />}
             <button onClick={() => toggle(p.id)}
               className={`absolute top-2 left-3 px-3 py-1.5 rounded-full text-xs font-bold ${picked.has(p.id) ? 'bg-green-500 text-white' : 'bg-white/20 text-white'}`}>
               {picked.has(p.id) ? '✓ Selected' : 'Select'}
@@ -389,6 +458,7 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
             <button key={p.id} onClick={() => goTo(i)} className={`relative shrink-0 w-14 h-14 rounded-lg overflow-hidden border-2 ${i === current ? 'border-orange-400' : 'border-transparent'} ${picked.has(p.id) ? '' : 'opacity-40'}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.thumb} alt="" className="w-full h-full object-cover" />
+              {p.type === 'video' && <span className="absolute inset-0 flex items-center justify-center text-white text-lg drop-shadow">▶</span>}
             </button>
           ))}
         </div>
@@ -418,7 +488,7 @@ function Viewer({ ev, themes, onClose, onChanged, api }: {
           {msg && <div className="text-center text-xs text-green-300">{msg}</div>}
           <button onClick={share} disabled={!chosen.length}
             className="w-full bg-green-500 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl text-sm">
-            📲 Share {chosen.length} photo{chosen.length === 1 ? '' : 's'} {chosen.length > 0 && !ready && <span className="font-normal opacity-80">(getting ready…)</span>}
+            📲 Share {chosen.length} file{chosen.length === 1 ? '' : 's'} {chosen.length > 0 && !ready && <span className="font-normal opacity-80">(getting ready…)</span>}
           </button>
           <div className="grid grid-cols-3 gap-2">
             <button onClick={waLinks} disabled={!chosen.length} className="py-2.5 rounded-xl bg-white/15 text-xs font-bold disabled:opacity-40">💬 WhatsApp links</button>
