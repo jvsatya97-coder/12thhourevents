@@ -102,8 +102,12 @@ export default function AgentPageClient({ agentParam }: { agentParam: string }) 
 
   useEffect(() => { loadLeads(); }, [loadLeads]);
   useEffect(() => {
-    const id = setInterval(() => loadLeads(true), 8000);
-    return () => clearInterval(id);
+    // Every open CRM tab reads the whole sheet each time: poll less, and only while the tab is on screen,
+    // so the lead sheet stays free to save new website leads quickly.
+    const tick = () => { if (document.visibilityState === 'visible') loadLeads(true); };
+    const id = setInterval(tick, 20000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
   }, [loadLeads]);
 
   const updateLead = useCallback(async (lead: Lead, field: keyof Lead, value: string) => {

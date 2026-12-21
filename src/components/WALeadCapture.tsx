@@ -1,8 +1,8 @@
 'use client';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { CITIES, LEADS_URL } from '@/lib/config';
-import { getStoredUtm } from '@/lib/products';
+import { CITIES } from '@/lib/config';
+import { submitLead, getStoredUtm } from '@/lib/products';
 import { trackLead } from '@/lib/tracking';
 
 // ── Global singleton so any component can trigger the popup ─────────────────
@@ -20,28 +20,9 @@ export function triggerWACapture(opts: PopupTrigger) {
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
+// Same reliable path as the booking form: server route with retries, local backup and de-duplication
 function submitWALead(payload: Record<string, string>) {
-  try {
-    const cb = `_wacap_${Date.now()}`;
-    const script = document.createElement('script');
-    (window as Record<string, unknown>)[cb] = () => {
-      delete (window as Record<string, unknown>)[cb];
-      if (script.parentNode) script.parentNode.removeChild(script);
-    };
-    const params = new URLSearchParams({ action: 'createLead', ...payload, callback: cb });
-    script.src = `${LEADS_URL}?${params.toString()}&t=${Date.now()}`;
-    script.onerror = () => {
-      delete (window as Record<string, unknown>)[cb];
-      // Store in localStorage as fallback
-      try {
-        const key = 'pending_leads';
-        const existing = JSON.parse(localStorage.getItem(key) || '[]');
-        existing.push({ ...payload, savedAt: new Date().toISOString() });
-        localStorage.setItem(key, JSON.stringify(existing));
-      } catch { /* ignore */ }
-    };
-    document.head.appendChild(script);
-  } catch { /* silent fail — WA still opens */ }
+  submitLead(payload).catch(() => { /* WhatsApp still opens */ });
 }
 
 // ── Main component ───────────────────────────────────────────────────────────
