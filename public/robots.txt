@@ -19,5 +19,23 @@ Disallow: /product/$
 Disallow: /room-decoration
 Disallow: /room-decoration-
 
+# SEO-tool and scraper bots: they add crawl load (Netlify bandwidth and compute credits) and no customers
+User-agent: AhrefsBot
+Disallow: /
+User-agent: SemrushBot
+Disallow: /
+User-agent: MJ12bot
+Disallow: /
+User-agent: DotBot
+Disallow: /
+User-agent: Bytespider
+Disallow: /
+User-agent: PetalBot
+Disallow: /
+User-agent: BLEXBot
+Disallow: /
+User-agent: DataForSeoBot
+Disallow: /
+
 # Sitemap
 Sitemap: https://12thhourevents.in/sitemap.xml

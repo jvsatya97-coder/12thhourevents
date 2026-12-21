@@ -4,13 +4,13 @@ import { SHEET_URL } from '@/lib/config';
 // The sheet is fetched through Next's shared data cache (5 min), so all server instances reuse
 // one copy instead of each cold instance waiting on the (slow) Apps Script again.
 // Errors/empty answers are never cached by the CDN.
-const OK_HEADERS = { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' };
+const OK_HEADERS = { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' };
 const NO_CACHE = { 'Cache-Control': 'no-store' };
 
 export async function GET() {
   try {
     const res = await fetch(SHEET_URL, {
-      next: { revalidate: 300 },
+      next: { revalidate: 1800 },
       headers: { Accept: 'application/json', 'User-Agent': '12HEServer/1.0' },
       signal: AbortSignal.timeout(20000),
     });

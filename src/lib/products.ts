@@ -1,5 +1,12 @@
 import { SHEET_URL, LEADS_URL, WA_NUM } from './config';
 
+// Product photos live in the repo (public/products). Serving them through the free jsDelivr CDN instead of
+// Netlify saves Netlify bandwidth credits; the Netlify copy stays as the fallback if the CDN ever fails.
+const JSD_PRODUCTS = 'https://cdn.jsdelivr.net/gh/jvsatya97-coder/12thhourevents@main/public/products';
+function viaCdn(path: string): string {
+  return path.startsWith('/products/') ? JSD_PRODUCTS + path.slice('/products'.length) : path;
+}
+
 /**
  * Extract the filename from a Cloudinary URL and return a local /products/ path.
  * e.g. https://res.cloudinary.com/w1ficzbb/image/upload/v123/12he_products/abc123.png
@@ -31,8 +38,9 @@ export function toImgUrl(url: string): string {
 
   // ── Cloudinary → local Netlify static file ──────────────────────────────
   if (u.includes('res.cloudinary.com')) {
-    return cloudinaryToLocal(u);
+    return viaCdn(cloudinaryToLocal(u));
   }
+  if (u.startsWith('/products/')) return viaCdn(u);
 
   // ── Google Drive ────────────────────────────────────────────────────────
   // Use lh3 CDN (=w600 suffix) as primary — works on mobile without Google login.
@@ -71,10 +79,10 @@ function getDriveId(url: string): string | null {
 export function getImgFallbacks(url: string): string[] {
   if (!url) return [];
 
-  // Local product images have no fallback needed (served from Netlify static)
-  if (url.startsWith('/products/')) {
-    return [];
-  }
+  // CDN copy of a product photo: fall back to the same file served by Netlify
+  const primary = toImgUrl(url);
+  if (primary.startsWith(JSD_PRODUCTS + '/')) return ['/products/' + primary.slice(JSD_PRODUCTS.length + 1)];
+  if (url.startsWith('/products/')) return [];
 
   // Google Drive fallbacks (primary is now lh3 =w800; fall back to thumbnail then uc)
   const id = getDriveId(url);
@@ -158,7 +166,7 @@ function parseProducts(raw: Record<string, string>[]): Product[] {
 export async function fetchProductsServer(timeoutMs = 20000): Promise<Product[]> {
   try {
     const res = await fetch(SHEET_URL, {
-      next: { revalidate: 300 }, // Next.js ISR: cache 5 minutes server-side
+      next: { revalidate: 1800 }, // Next.js ISR: cache 30 minutes server-side (fewer re-renders = fewer Netlify compute credits)
       headers: { 'Accept': 'application/json', 'User-Agent': '12HEServer/1.0' },
       signal: AbortSignal.timeout(timeoutMs),
     });

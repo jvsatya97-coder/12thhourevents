@@ -21,6 +21,6 @@ export async function GET() {
       emoji: p.emoji, img: p.img, city_prices: p.city_prices, city_orig: p.city_orig,
     }));
   return NextResponse.json({ products }, {
-    headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' },
+    headers: { 'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' },
   });
 }
