@@ -168,7 +168,7 @@ export const DEFAULT_TERMS: Record<DocType, string> = {
   proforma:
     'This is a proforma invoice and not a tax invoice. It is issued only to confirm the booking and the amount payable.\n' +
     'Booking is confirmed once the advance is received. A tax invoice will be issued for the payment received.\n' +
-    'Balance is payable before / on the day of the event unless agreed otherwise.',
+    'Balance is payable as per the agreed payment terms.',
   tax: 'Goods and services once supplied are not returnable. Subject to local jurisdiction.\nBalance, if any, is payable as per the agreed terms.',
 };
 
