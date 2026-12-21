@@ -55,7 +55,20 @@ export function CityProvider({ children }: { children: ReactNode }) {
         setRaw(saved);
         persistCity(saved);
       }
+      if (saved) return;
     } catch {}
+    // 3. First visit, no city in the URL and nothing saved: ask the server which of our cities the visitor is in.
+    try {
+      if (sessionStorage.getItem('12he_geo_tried')) return;
+      sessionStorage.setItem('12he_geo_tried', '1');
+    } catch {}
+    fetch('/api/geo').then(r => r.json()).then(d => {
+      const slug = d && d.city;
+      if (slug && CITIES.some(c => c.slug === slug)) {
+        try { if (localStorage.getItem('12he_city')) return; } catch {}
+        setRaw(slug); persistCity(slug);
+      }
+    }).catch(() => {});
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Also sync on pathname changes after mount

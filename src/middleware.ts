@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cityFromHeaders } from '@/lib/geoCity';
 
 /**
  * Map Vercel/Cloudflare geo city names → our city slugs.
@@ -29,22 +30,7 @@ const GEO_CITY_MAP: Record<string, string> = {
 const VALID_CITY_SLUGS = new Set(Object.values(GEO_CITY_MAP));
 
 function detectGeoCity(request: NextRequest): string {
-  // Vercel adds x-vercel-ip-city header (URL-encoded)
-  const vercelCity = request.headers.get('x-vercel-ip-city');
-  if (vercelCity) {
-    const decoded = decodeURIComponent(vercelCity);
-    const slug = GEO_CITY_MAP[decoded];
-    if (slug) return slug;
-  }
-
-  // Cloudflare adds cf-ipcity
-  const cfCity = request.headers.get('cf-ipcity');
-  if (cfCity) {
-    const slug = GEO_CITY_MAP[cfCity];
-    if (slug) return slug;
-  }
-
-  return 'delhi'; // fallback
+  return cityFromHeaders(request.headers) || 'delhi'; // fallback
 }
 
 export function middleware(request: NextRequest) {
