@@ -133,6 +133,79 @@ function StyleVariants({ product, allProducts, city }: { product: Product; allPr
   );
 }
 
+/* ─── Activities cross-sell (shown under decor products) ─────────────────── */
+function actPriceNum(a: Product, city: string) {
+  return parseFloat((a.city_prices[city] || a.price || '0').replace(/[^0-9.]/g, '')) || 0;
+}
+function Activities({ allProducts, city, selected, setSelected }: {
+  allProducts: Product[]; city: string; selected: Map<string, number>; setSelected: (m: Map<string, number>) => void;
+}) {
+  const [sub, setSub] = useState('All');
+  const seen = new Set<string>();
+  const acts = allProducts.filter(p => {
+    if (p.cat !== 'act-artists' || seen.has(p.id)) return false;
+    seen.add(p.id);
+    return true;
+  }).sort((a, b) => (a.sort_order ?? 9999) - (b.sort_order ?? 9999));
+  if (!acts.length) return null;
+  const subs = ['All', ...Array.from(new Set(acts.map(a => a.sub).filter(Boolean)))];
+  const shown = sub === 'All' ? acts : acts.filter(a => a.sub === sub);
+  const toggle = (id: string) => {
+    const next = new Map(selected);
+    if (next.has(id)) next.delete(id); else next.set(id, 1);
+    setSelected(next);
+  };
+  const total = acts.reduce((t, a) => t + (selected.has(a.id) ? actPriceNum(a, city) : 0), 0);
+  return (
+    <div className="mt-10 border-t border-gray-100 pt-6">
+      <div className="flex items-center justify-between mb-1">
+        <h3 className="font-extrabold text-gray-800 text-lg">🎪 Add fun activities to your party</h3>
+        <span className="text-xs text-gray-400">{acts.length} options</span>
+      </div>
+      <p className="text-xs text-gray-500 mb-3">Magician, game host, mascots and more, booked together with your decor.</p>
+      {subs.length > 2 && (
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-2" style={{ scrollbarWidth: 'none' } as React.CSSProperties}>
+          {subs.map(x => (
+            <button key={x} onClick={() => setSub(x)}
+              className={`flex-none px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors ${sub === x ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-600 border-gray-200 hover:border-orange-300'}`}>{x}</button>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4" style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}>
+        {shown.map(a => {
+          const on = selected.has(a.id);
+          const thumb = toThumbUrl(a.imgs?.[0] || a.img);
+          return (
+            <div key={a.id} className={`flex-shrink-0 w-40 rounded-2xl border-2 overflow-hidden bg-white transition-all ${on ? 'border-orange-400 shadow-md shadow-orange-100' : 'border-gray-200'}`}>
+              <a href={`/product/${city}/${encodeURIComponent(a.id)}`} className="block aspect-[4/3] w-full overflow-hidden bg-orange-50">
+                {thumb
+                  ? <img src={thumb} alt={a.name} loading="lazy" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  : <div className="w-full h-full flex items-center justify-center text-3xl">{a.emoji || '🎪'}</div>}
+              </a>
+              <div className="px-2.5 pt-2">
+                <p className="text-xs font-semibold text-gray-800 leading-tight line-clamp-2 min-h-[2.4em]">{a.name}</p>
+                <p className="text-sm font-bold text-orange-600 mt-0.5 mb-2">{getPrice(a, city)}</p>
+              </div>
+              <div className="px-2 pb-2">
+                <button onClick={() => toggle(a.id)}
+                  className={`w-full py-1.5 rounded-xl text-xs font-bold border transition-colors ${on ? 'bg-orange-500 text-white border-orange-500' : 'bg-orange-50 text-orange-600 border-orange-200 hover:bg-orange-100'}`}>
+                  {on ? '✓ Added' : '+ Add'}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {selected.size > 0 && (
+        <div className="mt-4 bg-orange-50 border border-orange-100 rounded-2xl px-4 py-3 flex items-center justify-between">
+          <span className="text-sm text-orange-700 font-semibold">{selected.size} activit{selected.size > 1 ? 'ies' : 'y'} added, included in your WhatsApp enquiry</span>
+          <span className="text-base font-extrabold text-orange-600">+₹{total.toLocaleString('en-IN')}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ─── Add-ons ──────────────────────────────────────────────────────────────── */
 function AddOns({ allProducts, city }: { allProducts: Product[]; city: string }) {
   const [selected, setSelected] = useState<Map<string, number>>(new Map());
@@ -253,6 +326,7 @@ export default function ProductContent({ id, initialCity, initialProduct }: { id
   const [bookingOpen, setBookingOpen] = useState(false);
   const [enquireOpen, setEnquireOpen] = useState(false);
   const [cityModalOpen, setCityModalOpen] = useState(false);
+  const [actSel, setActSel] = useState<Map<string, number>>(new Map());
   const { city: ctxCity, cityName, setCity } = useCity();
 
   // Scroll to top on every product page load.
@@ -341,6 +415,11 @@ export default function ProductContent({ id, initialCity, initialProduct }: { id
   );
 
   const price = getPrice(product, city);
+  const actText = (() => {
+    const chosen = allProducts.filter((a, i, arr) => actSel.has(a.id) && arr.findIndex(x => x.id === a.id) === i);
+    if (!chosen.length) return '';
+    return '\nAlso add activities: ' + chosen.map(a => `${a.name} (${getPrice(a, city)})`).join(', ');
+  })();
   const orig = getOrig(product, city);
 
   return (
@@ -402,7 +481,7 @@ export default function ProductContent({ id, initialCity, initialProduct }: { id
           {/* Desktop CTAs — WhatsApp primary, form secondary */}
           <div className="hidden md:flex flex-col gap-2 mb-6">
             <a
-              href={`https://wa.me/${WA_NUM}?text=${encodeURIComponent(`Hi! I want to book: ${product.name}\nCity: ${cityName}\nPrice: ${price || product.price}`)}`}
+              href={`https://wa.me/${WA_NUM}?text=${encodeURIComponent(`Hi! I want to book: ${product.name}\nCity: ${cityName}\nPrice: ${price || product.price}${actText}`)}`}
               target="_blank" rel="noopener noreferrer"
               className="btn-wa flex items-center justify-center gap-2 py-3.5 text-base font-bold rounded-2xl w-full"
             >
@@ -438,6 +517,9 @@ export default function ProductContent({ id, initialCity, initialProduct }: { id
 
       {/* Add-ons — full width below the 2-col layout */}
       <div className="px-4 md:px-0">
+      {product.cat !== 'act-artists' && product.cat !== 'addons' && (
+        <Activities allProducts={allProducts} city={city} selected={actSel} setSelected={setActSel} />
+      )}
       <AddOns allProducts={allProducts} city={city} />
       </div>
       {bookingOpen && <BookingModal product={product} onClose={() => setBookingOpen(false)} mode="book" />}
@@ -453,7 +535,7 @@ export default function ProductContent({ id, initialCity, initialProduct }: { id
             📋 Form
           </button>
           <a
-            href={`https://wa.me/${WA_NUM}?text=${encodeURIComponent(`Hi! I want to book: ${product.name}\nCity: ${cityName}\nPrice: ${price || product.price}`)}`}
+            href={`https://wa.me/${WA_NUM}?text=${encodeURIComponent(`Hi! I want to book: ${product.name}\nCity: ${cityName}\nPrice: ${price || product.price}${actText}`)}`}
             target="_blank" rel="noopener noreferrer"
             className="btn-wa flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-bold rounded-2xl"
           >
