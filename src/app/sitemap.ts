@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { SERVICES, CITIES, DOMAIN } from '@/lib/config';
 import { fetchProductsServer } from '@/lib/products';
+import { THEME_PAGES } from '@/lib/themePages';
 
 // Dynamic sitemap — includes all product × city URLs
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -34,6 +35,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.8,
       });
     });
+  });
+
+  // ── Bangalore theme landing pages ─────────────────────────────────────────
+  THEME_PAGES.forEach(t => {
+    urls.push({ url: `${DOMAIN}/theme-decoration-bangalore/${t.slug}`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 });
   });
 
   // ── Product pages — /product/[city]/[id] ──────────────────────────────────
