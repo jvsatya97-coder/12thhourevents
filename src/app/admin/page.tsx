@@ -1810,6 +1810,7 @@ export default function AdminPage() {
                 <select value={form.cat} onChange={e => { set('cat', e.target.value); setForm(f => ({ ...f, sub: '', cats2: f.cats2 === e.target.value ? '' : f.cats2 })); }}
                   className="w-full border border-gray-200 rounded-xl px-3 py-3 text-sm mt-1 outline-none focus:border-orange-400 bg-white">
                   {SERVICES.map(s => <option key={s.cat} value={s.cat}>{s.emoji} {s.name}</option>)}
+                  <option value="addons">➕ Add-on (shows under every product)</option>
                 </select>
               </div>
               <div>
