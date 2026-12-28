@@ -107,6 +107,14 @@ export interface Product {
 }
 
 // ── Shared parser used by both server and client fetches ────────────────────
+/** One item per line when the text has line breaks (commas stay inside an item); otherwise split on commas. */
+function splitList(v: unknown): string[] {
+  const t = String(v || '').trim();
+  if (!t) return [];
+  const parts = /[\n\r]/.test(t) ? t.split(/[\r\n]+/) : t.split(',');
+  return parts.map(x => x.replace(/^[\s*•\-–]+/, '').trim()).filter(Boolean);
+}
+
 function parseProducts(raw: Record<string, string>[]): Product[] {
   const products = raw.map((p) => {
     const cp: Record<string, string> = {}, co: Record<string, string> = {};
@@ -145,8 +153,8 @@ function parseProducts(raw: Record<string, string>[]): Product[] {
       disc: parseInt(String(p.disc || '0')) || 0,
       emoji: String(p.emoji || '🎉').trim(),
       img: main, imgs,
-      incs: Array.isArray(p.incs) ? p.incs : String(p.Inclusions || p.inclusions || '').split(/[\n,]+/).map((x: string) => x.trim()).filter(Boolean),
-      excs: Array.isArray(p.excs) ? p.excs : String(p.Exclusions || p.exclusions || '').split(/[\n,]+/).map((x: string) => x.trim()).filter(Boolean),
+      incs: Array.isArray(p.incs) ? p.incs : splitList(p.Inclusions || p.inclusions),
+      excs: Array.isArray(p.excs) ? p.excs : splitList(p.Exclusions || p.exclusions),
       city_prices: cp, city_orig: co,
     } as Product;
   }).filter((p) => p.id && p.name);
