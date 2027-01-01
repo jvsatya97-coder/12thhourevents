@@ -1,6 +1,7 @@
 'use client';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { SHEET_URL, SERVICES, CITIES } from '@/lib/config';
+import { toImgUrl, getImgFallbacks } from '@/lib/products';
 
 const ADMIN_PIN = '12he2024';
 
@@ -193,6 +194,15 @@ function productToForm(p: SheetProduct): FormData {
     enableCityPrices: hasCityPrices,
     isEdit: true,
   };
+}
+
+/** Product thumbnail that resolves old Cloudinary/Drive links and falls back to other copies, then hides if all fail. */
+function SafeImg({ src, alt, className }: { src: string; alt?: string; className?: string }) {
+  const [i, setI] = useState(0);
+  const list = [toImgUrl(src), ...getImgFallbacks(src)].filter(Boolean);
+  if (i >= list.length) return <span className={className} style={{ background: '#fff4e6', display: 'inline-block' }} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={list[i]} alt={alt || ''} className={className} loading="lazy" onError={() => setI(x => x + 1)} />;
 }
 
 export default function AdminPage() {
@@ -602,7 +612,7 @@ export default function AdminPage() {
                   <button key={p.id} onClick={() => startEdit(p)}
                     className="w-full bg-white rounded-2xl p-4 shadow-sm flex gap-3 items-start text-left hover:shadow-md hover:border-orange-200 border border-transparent transition">
                     {p.img ? (
-                      <img src={p.img} alt={p.name} className="w-14 h-14 rounded-xl object-cover flex-none" />
+                      <SafeImg src={p.img} alt={p.name} className="w-14 h-14 rounded-xl object-cover flex-none" />
                     ) : (
                       <div className="w-14 h-14 rounded-xl bg-orange-50 flex items-center justify-center text-2xl flex-none">{p.emoji || '🎉'}</div>
                     )}
@@ -698,7 +708,7 @@ export default function AdminPage() {
               {history.map(item => (
                 <div key={item.id} className="bg-white rounded-2xl p-4 shadow-sm flex gap-4 items-center">
                   {item.img ? (
-                    <img src={item.img} alt={item.name} className="w-16 h-16 rounded-xl object-cover flex-none" />
+                    <SafeImg src={item.img} alt={item.name} className="w-16 h-16 rounded-xl object-cover flex-none" />
                   ) : (
                     <div className="w-16 h-16 rounded-xl bg-gray-100 flex items-center justify-center text-2xl flex-none">{item.emoji}</div>
                   )}
@@ -1111,7 +1121,7 @@ export default function AdminPage() {
                 </div>
                 {(showMore['recent'] ? recentlyAdded : recentlyAdded.slice(0, 3)).map(p => (
                   <button key={p.id} onClick={() => goToEditProduct(p)} className="w-full flex items-center gap-2 py-1.5 hover:bg-orange-50 rounded-xl px-2 transition active:scale-95">
-                    {p.img ? <img src={p.img} alt={p.name} className="w-8 h-8 rounded-lg object-cover flex-none" /> : <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center text-sm flex-none">{p.emoji || '🎉'}</div>}
+                    {p.img ? <SafeImg src={p.img} alt={p.name} className="w-8 h-8 rounded-lg object-cover flex-none" /> : <div className="w-8 h-8 rounded-lg bg-orange-100 flex items-center justify-center text-sm flex-none">{p.emoji || '🎉'}</div>}
                     <div className="min-w-0 flex-1 text-left">
                       <p className="text-xs font-semibold text-gray-800 truncate">{p.name}</p>
                       <p className="text-[10px] text-gray-400">{timeAgo(parseSheetDate(p.uploaded_at || ''))}</p>
@@ -1161,7 +1171,7 @@ export default function AdminPage() {
                           <button key={p.id} onClick={() => goToEditProduct(p)}
                             className="w-full flex items-center gap-2 bg-white hover:bg-red-50 rounded-lg px-2 py-2 mb-1 transition active:scale-95">
                             {p.img
-                              ? <img src={p.img} alt="" className="w-9 h-9 rounded-lg object-cover flex-none" />
+                              ? <SafeImg src={p.img} alt="" className="w-9 h-9 rounded-lg object-cover flex-none" />
                               : <div className="w-9 h-9 rounded-lg bg-red-100 flex items-center justify-center text-base flex-none">{p.emoji || '🎉'}</div>
                             }
                             <div className="min-w-0 flex-1 text-left">
@@ -1209,7 +1219,7 @@ export default function AdminPage() {
                           <button key={p.id} onClick={() => goToEditProduct(p)}
                             className="w-full flex items-center gap-2 bg-white hover:bg-amber-50 rounded-lg px-2 py-2 mb-1 transition active:scale-95">
                             {p.img
-                              ? <img src={p.img} alt="" className="w-8 h-8 rounded-lg object-cover flex-none" />
+                              ? <SafeImg src={p.img} alt="" className="w-8 h-8 rounded-lg object-cover flex-none" />
                               : <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center text-sm flex-none">{p.emoji || '🎉'}</div>
                             }
                             <div className="min-w-0 flex-1 text-left">
@@ -1244,7 +1254,7 @@ export default function AdminPage() {
                     {sameImgDups.map((group, gi) => (
                       <div key={gi} className="bg-blue-50 border border-blue-100 rounded-xl p-3">
                         <div className="flex gap-3 mb-2">
-                          <img src={group[0].img} alt="" className="w-12 h-12 rounded-xl object-cover flex-none" />
+                          <SafeImg src={group[0].img} alt="" className="w-12 h-12 rounded-xl object-cover flex-none" />
                           <p className="text-[10px] text-blue-700 font-medium leading-tight pt-1">
                             Same photo used by {group.length} products — tap each to fix
                           </p>
@@ -1284,7 +1294,7 @@ export default function AdminPage() {
                       <button key={p.id} onClick={() => goToEditProduct(p)}
                         className="w-full flex items-center gap-2 hover:bg-indigo-50 rounded-xl px-2 py-2 transition active:scale-95">
                         {p.img
-                          ? <img src={p.img} alt="" className="w-10 h-10 rounded-xl object-cover flex-none" />
+                          ? <SafeImg src={p.img} alt="" className="w-10 h-10 rounded-xl object-cover flex-none" />
                           : <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-lg flex-none">{p.emoji || '🎉'}</div>
                         }
                         <div className="min-w-0 flex-1 text-left">
@@ -1345,7 +1355,7 @@ export default function AdminPage() {
                   <div className="space-y-1">
                     {(showMore['wrongcloud'] ? wrongCloudProducts : wrongCloudProducts.slice(0, 3)).map(p => (
                       <button key={p.id} onClick={() => goToEditProduct(p)} className="w-full flex items-center gap-2 bg-white rounded-lg px-2 py-1.5 hover:bg-purple-50 transition active:scale-95">
-                        {p.img ? <img src={p.img} alt="" className="w-6 h-6 rounded object-cover flex-none" /> : <span className="w-6 h-6 rounded bg-purple-100 flex items-center justify-center text-xs flex-none">{p.emoji}</span>}
+                        {p.img ? <SafeImg src={p.img} alt="" className="w-6 h-6 rounded object-cover flex-none" /> : <span className="w-6 h-6 rounded bg-purple-100 flex items-center justify-center text-xs flex-none">{p.emoji}</span>}
                         <span className="text-[11px] text-gray-700 truncate flex-1 text-left">{p.name}</span>
                         <span className="text-[10px] text-purple-500 font-medium flex-none">Fix →</span>
                       </button>
@@ -1390,7 +1400,7 @@ export default function AdminPage() {
                   {(showMore['pinned'] ? pinnedProducts : pinnedProducts.slice(0, 6)).map(p => (
                     <button key={p.id} onClick={() => goToEditProduct(p)} className="w-full flex items-center gap-3 hover:bg-orange-50 rounded-xl px-2 py-2 transition active:scale-95">
                       <span className="text-xs font-bold text-orange-400 w-5 flex-none">#{p.sort_order}</span>
-                      {p.img ? <img src={p.img} alt={p.name} className="w-8 h-8 rounded-lg object-cover flex-none" /> : <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-sm flex-none">{p.emoji}</div>}
+                      {p.img ? <SafeImg src={p.img} alt={p.name} className="w-8 h-8 rounded-lg object-cover flex-none" /> : <div className="w-8 h-8 rounded-lg bg-orange-50 flex items-center justify-center text-sm flex-none">{p.emoji}</div>}
                       <div className="min-w-0 flex-1 text-left">
                         <p className="text-xs font-semibold text-gray-800 truncate">{p.name}</p>
                         <p className="text-[10px] text-gray-400">{SERVICES.find(s => s.cat === p.cat)?.name || p.cat}</p>
@@ -1467,7 +1477,7 @@ export default function AdminPage() {
                 {top5.map((p, i) => (
                   <button key={p.id} onClick={() => goToEditProduct(p)} className="w-full flex items-center gap-3 hover:bg-orange-50 rounded-xl px-2 py-1.5 transition active:scale-95">
                     <span className="text-xs font-bold text-orange-400 w-5 flex-none">#{i + 1}</span>
-                    {p.img ? <img src={p.img} alt={p.name} className="w-9 h-9 rounded-lg object-cover flex-none" /> : <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center text-base flex-none">{p.emoji || '🎉'}</div>}
+                    {p.img ? <SafeImg src={p.img} alt={p.name} className="w-9 h-9 rounded-lg object-cover flex-none" /> : <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center text-base flex-none">{p.emoji || '🎉'}</div>}
                     <div className="min-w-0 flex-1 text-left">
                       <p className="text-xs font-semibold text-gray-800 truncate">{p.name}</p>
                       <p className="text-[10px] text-gray-400">{SERVICES.find(s => s.cat === p.cat)?.name || p.cat}</p>
@@ -1481,7 +1491,7 @@ export default function AdminPage() {
                 {bottom5.map((p, i) => (
                   <button key={p.id} onClick={() => goToEditProduct(p)} className="w-full flex items-center gap-3 hover:bg-green-50 rounded-xl px-2 py-1.5 transition active:scale-95">
                     <span className="text-xs font-bold text-green-500 w-5 flex-none">#{i + 1}</span>
-                    {p.img ? <img src={p.img} alt={p.name} className="w-9 h-9 rounded-lg object-cover flex-none" /> : <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center text-base flex-none">{p.emoji || '🎉'}</div>}
+                    {p.img ? <SafeImg src={p.img} alt={p.name} className="w-9 h-9 rounded-lg object-cover flex-none" /> : <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center text-base flex-none">{p.emoji || '🎉'}</div>}
                     <div className="min-w-0 flex-1 text-left">
                       <p className="text-xs font-semibold text-gray-800 truncate">{p.name}</p>
                       <p className="text-[10px] text-gray-400">{SERVICES.find(s => s.cat === p.cat)?.name || p.cat}</p>
@@ -1612,7 +1622,7 @@ export default function AdminPage() {
                       {(showMore['missingprice'] ? missingPriceProducts : missingPriceProducts.slice(0, 5)).map(p => (
                         <button key={p.id} onClick={() => goToEditProduct(p)}
                           className="w-full flex items-center gap-2 bg-red-50 hover:bg-red-100 rounded-lg px-3 py-2 transition active:scale-95">
-                          {p.img ? <img src={p.img} alt="" className="w-7 h-7 rounded-lg object-cover flex-none" /> : <span className="w-7 h-7 rounded-lg bg-red-100 flex items-center justify-center text-xs flex-none">{p.emoji || '📦'}</span>}
+                          {p.img ? <SafeImg src={p.img} alt="" className="w-7 h-7 rounded-lg object-cover flex-none" /> : <span className="w-7 h-7 rounded-lg bg-red-100 flex items-center justify-center text-xs flex-none">{p.emoji || '📦'}</span>}
                           <span className="text-xs text-gray-700 truncate flex-1 text-left">{p.name}</span>
                           <span className="text-[10px] font-bold text-red-500 flex-none">Add price →</span>
                         </button>
@@ -1635,7 +1645,7 @@ export default function AdminPage() {
                       {(showMore['missingsub'] ? missingSubProducts : missingSubProducts.slice(0, 5)).map(p => (
                         <button key={p.id} onClick={() => goToEditProduct(p)}
                           className="w-full flex items-center gap-2 bg-amber-50 hover:bg-amber-100 rounded-lg px-3 py-2 transition active:scale-95">
-                          {p.img ? <img src={p.img} alt="" className="w-7 h-7 rounded-lg object-cover flex-none" /> : <span className="w-7 h-7 rounded-lg bg-amber-100 flex items-center justify-center text-xs flex-none">{p.emoji || '📦'}</span>}
+                          {p.img ? <SafeImg src={p.img} alt="" className="w-7 h-7 rounded-lg object-cover flex-none" /> : <span className="w-7 h-7 rounded-lg bg-amber-100 flex items-center justify-center text-xs flex-none">{p.emoji || '📦'}</span>}
                           <div className="min-w-0 flex-1 text-left">
                             <p className="text-xs text-gray-700 truncate">{p.name}</p>
                             <p className="text-[10px] text-gray-400">{SERVICES.find(s=>s.cat===p.cat)?.name || p.cat}</p>
